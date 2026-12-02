@@ -15,13 +15,15 @@
 
   PHÂN CÔNG LÀ THƯỜNG TRỰC (bản 3.15): chốt MỘT LẦN rồi thôi. Bảng đã chốt có hiệu lực
   mọi ngày cho tới khi chính trưởng nhóm sửa lại — không phải vào bấm lại mỗi sáng.
-  Máy chủ tự gửi bảng đó vào nhóm mỗi ngày đúng giờ khai ở ô `gio_phan_cong`.
+  Ô `nhom_phan_cong` có nhóm thì máy chủ tự gửi bảng đó vào nhóm mỗi ngày đúng giờ khai ở ô
+  `gio_phan_cong`. Bản 3.76: nhóm thông báo tổng KHÔNG nhận phân công; ô trống = không gửi tin nào.
 
-  Trưởng nhóm chỉ mở trang này KHI CÓ THAY ĐỔI. Bấm Gửi thì máy chủ làm hai việc:
+  Trưởng nhóm chỉ mở trang này KHI CÓ THAY ĐỔI. Bấm Chốt thì máy chủ làm hai việc:
     1. Sửa quyền xem danh sách lao động — người được tích mở trang danh sách là thấy ngay,
        KHÔNG phải đăng nhập lại, và quyền đó KHÔNG hết hạn; người bị bỏ ra thì quyền còn
        sống thêm ÂN HẠN (mặc định hết ngày mai) để họ báo nốt việc đang làm dở.
-    2. Bắn thêm MỘT tin vào nhóm trưởng nhóm ngay lúc đó, để cả nhóm biết bảng vừa đổi.
+    2. Ô `nhom_phan_cong` có nhóm thì bắn thêm MỘT tin vào nhóm đó ngay lúc ấy, để cả nhóm biết
+       bảng vừa đổi. Không có nhóm thì màn xong nói rõ "không gửi tin Zalo" (không phải lỗi).
 
   BẢO MẬT: đăng nhập bằng số CCCD + mật khẩu, y hệt trang danh sách.
   Trang này KHÔNG cấp được chức vụ cho ai, và KHÔNG đụng được sang nhóm khác.
@@ -181,7 +183,7 @@
   <div id="ct_noi"></div>
   <div class="thanh an" id="ct_thanh">
     <div class="tt" id="ct_tt">—</div>
-    <button type="button" id="nut_chot">Chốt &amp; gửi thông báo</button>
+    <button type="button" id="nut_chot">✅ Chốt phân công</button>
   </div>
   <button type="button" class="nut phu" id="nut_thoat">Đăng xuất</button>
 </div>
@@ -609,8 +611,8 @@ function veCongTy() {
     + (congTy.length > 1 ? 'Danh sách nhà máy xếp <b>A→Z theo tên</b>.<br>' : '')
     + 'Người <b>cố định</b> (nền vàng) do quản trị khai trong bảng tính, '
     + 'trang này không gỡ được — cứ để yên.<br>'
-    + 'Bảng này là <b>thường trực</b>: chốt một lần rồi dùng mãi, mỗi ngày máy tự gửi lại '
-    + 'vào nhóm. Chỉ mở trang này khi <b>có thay đổi</b>.<br>'
+    + 'Bảng này là <b>thường trực</b>: chốt một lần rồi dùng mãi. '
+    + 'Chỉ mở trang này khi <b>có thay đổi</b>.<br>'
     + 'Bỏ tích một người thì quyền của họ <b>không mất ngay</b>: còn dùng được tới hết '
     + (anHan === 1 ? 'ngày mai' : anHan + ' ngày nữa') + ', đủ để họ báo nốt việc đang làm dở.</div>';
   $('ct_noi').innerHTML = h;
@@ -755,7 +757,7 @@ $('nut_chot').addEventListener('click', function () {
       veKetQua(kq);
     })
     .catch(function () { alert('Không nối được máy chủ. Bảng chưa được chốt, thử lại khi có mạng.'); })
-    .then(function () { n.disabled = false; n.textContent = 'Chốt & gửi thông báo'; });
+    .then(function () { n.disabled = false; n.textContent = '✅ Chốt phân công'; });
 });
 
 function veKetQua(kq) {
@@ -771,9 +773,9 @@ function veKetQua(kq) {
     + 'Bảng này giữ nguyên hiệu lực mọi ngày tới khi bạn sửa lại — <b>không phải vào bấm mỗi sáng</b>.'
     + '</div>';
   if (kq.chua_khai_nhom) {
-    h += '<div class="xong xau"><b>Chưa gửi được thông báo.</b><br>'
-      + 'Chưa khai nhóm Zalo nhận bảng phân công (ô <b>nhom_phan_cong</b> trong '
-      + 'bảng tính). Quyền thì đã sửa xong rồi, chỉ là cả nhóm chưa được báo.</div>';
+    // 3.76: không có nhóm nhận phân công là cách dùng bình thường (nhóm tổng không nhận tin phân công) — không báo đỏ.
+    h += '<div class="xong"><b>Không gửi tin Zalo vào nhóm.</b><br>'
+      + 'Ai được phân mở trang danh sách là thấy công ty của mình.</div>';
   } else {
     h += '<div class="xong"><b>Đã gửi ' + (kq.so_tin || 0)
       + ' tin vào nhóm trưởng nhóm.</b><br>Cả nhóm biết ai phụ trách công ty nào, kèm số điện thoại.</div>';
