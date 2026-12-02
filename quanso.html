@@ -1377,6 +1377,12 @@ function boMoiNg(u) {
 }
 var TEN_BO_MOI = { khong: '✕ Không vào làm', nghi: '🚪 Nghỉ việc' };
 function moiCuaDV(u) { var tn = trongNen(u); return u.theo_nguoi.moi.filter(function (x) { return !tn[x.ma_lam]; }); }
+/** 3.78 — người đang ở ca khác của cùng công ty: ca này nhận thẳng (gõ tên ở ô tìm). Máy chủ cũ không gửi → rỗng. */
+function keoCua(u) { return u.theo_nguoi.keo || []; }
+/** 3.78 — người ca kia đã nhận thẳng: việc luôn là "Sang ca khác" sang đúng ca đó — không bỏ, không đổi được. */
+function apDaSang(u) {
+  u.ng.nen.forEach(function (p) { if (p.da_sang) { u.ng.viec[p.ma_lam] = 'di'; u.ng.sang_ca[p.ma_lam] = p.da_sang.ca; } });
+}
 
 /** Dựng trạng thái ban đầu: bản đang sửa → tích lại đúng như lúc chốt; báo mới → tích sẵn gợi ý; rồi nháp nếu còn khớp. */
 function khoiTaoNguoi(u) {
@@ -1416,7 +1422,7 @@ function khoiTaoNguoi(u) {
     apSoatNg(u);
     var coNen = trongNen(u), coMoi = {}, coNhan = {};
     tn.moi.forEach(function (x) { coMoi[x.ma_lam] = true; });
-    tn.nhan.forEach(function (x) { coNhan[x.ma_lam] = true; });
+    tn.nhan.concat(keoCua(u)).forEach(function (x) { coNhan[x.ma_lam] = true; });
     ng.viec = {}; ng.sang_ca = {}; ng.moi = {}; ng.nhan = {}; ng.bo_moi = {};
     Object.keys(dl.bo_moi || {}).forEach(function (m) { if (coMoi[m] && !ng.moi[m]) ng.bo_moi[m] = dl.bo_moi[m]; });
     Object.keys(dl.viec || {}).forEach(function (m) { if (coNen[m]) ng.viec[m] = dl.viec[m]; });
@@ -1434,6 +1440,7 @@ function khoiTaoNguoi(u) {
     ng.thong_bao = dl.theo_nguoi ? 'Có nháp cũ nhưng đơn vị đã được chốt lại sau đó — nháp KHÔNG được áp, đang hiện bản mới nhất.'
                                  : 'Đơn vị này nay báo theo người — nháp gõ số cũ không áp được.';
   } else if (u.nhap && u.nhap.loi_doc) ng.thong_bao = u.nhap.loi_doc;
+  apDaSang(u);
 }
 
 /** Chụp trạng thái TRƯỚC khi đổi → "↩ Hoàn tác" trả đúng bước đó (kể cả bước cả nhóm). Giữ tối đa 50 bước. */
@@ -1525,11 +1532,12 @@ function tinhNguoi(u) {
   ng.nen.forEach(function (p) { var v = ng.viec[p.ma_lam], ma = v && maViecNg(v, p.tt); if (ma) ap(ma, p.ho_ten); });
   moiCuaDV(u).forEach(function (x) { if (ng.moi[x.ma_lam]) ap('moi', x.ho_ten); });
   ng.them.forEach(function (t) { if (String(t.ho_ten || '').trim()) ap('moi', t.ho_ten); });
-  u.theo_nguoi.nhan.forEach(function (x) { if (ng.nhan[x.ma_lam]) ap('nhan_' + x.tt, x.ho_ten); });
+  u.theo_nguoi.nhan.concat(keoCua(u)).forEach(function (x) { if (ng.nhan[x.ma_lam]) ap('nhan_' + x.tt, x.ho_ten); });
   return { nen: nen, cuoi: c, nhom: nhom, khac: khac, khac_loi: khacLoi };
 }
 
 function yeuCauNguoi(u) {
+  apDaSang(u);
   var ng = u.ng, tn = u.theo_nguoi, co = trongNen(u), viec = {}, sangCa = {};
   Object.keys(ng.viec).forEach(function (m) {
     if (!co[m]) return;
@@ -1540,7 +1548,7 @@ function yeuCauNguoi(u) {
            theo_nguoi: { viec: viec, sang_ca: sangCa,
                          moi: moiCuaDV(u).filter(function (x) { return ng.moi[x.ma_lam]; }).map(function (x) { return x.ma_lam; }),
                          bo_moi: boMoiNg(u),
-                         nhan: tn.nhan.filter(function (x) { return ng.nhan[x.ma_lam]; }).map(function (x) { return x.ma_lam; }),
+                         nhan: tn.nhan.concat(keoCua(u)).filter(function (x) { return ng.nhan[x.ma_lam]; }).map(function (x) { return x.ma_lam; }),
                          them: ng.them.filter(function (t) { return String(t.ho_ten || '').trim(); }),
                          da_xem: tn.moi.filter(function (x) { return x.goi_y; }).concat(tn.nhan).map(function (x) { return x.ma_lam; }),
                          de_xuat_da_xem: ng.nen.filter(function (p) { return p.de_xuat; }).map(function (p) { return p.ma_lam; }) } };
@@ -1809,10 +1817,16 @@ function dongNguoi(u, p, dau) {
   if (p.de_xuat) h += '<span class="chip-dong"><span class="nhan-tt vang">⏳ ' + thoat(p.de_xuat.boi || 'Người tuyển') + ' đề xuất nghỉ' +
                       (p.de_xuat.luc ? ' ' + ngayNgan(p.de_xuat.luc) : '') + (p.de_xuat.ly_do ? ': ' + thoat(p.de_xuat.ly_do) : '') + '</span></span>';
   if (p.mat_so) h += '<span class="chip-dong"><span class="nhan-tt do">không thấy trong sổ — báo quản trị</span></span>';
+  // 3.78 — ca kia đã nhận thẳng người này: việc khoá ở "Sang ca khác", không có nút bỏ / đổi
+  if (p.da_sang) h += '<span class="chip-dong"><span class="nhan-tt xanh">↪️ ' + thoat(p.da_sang.ten_ca) + ' đã nhận' +
+                      (p.da_sang.tu ? ' ngày ' + thoat(ngayNgan(p.da_sang.tu)) : '') + ' — máy tự trừ khỏi ca này</span></span>';
   h += '</span>' + (ng.nhieu ? '' : '<span class="mui">' + (ng.mo === ma ? '▾' : '▸') + '</span>') + '</button>';
   if (v) h += '<div class="hang-viec"><span class="nhan-tt lam">→ ' + thoat(tenViecNg(u, v, ng.sang_ca[ma])) + '</span>' +
-              (ng.nhieu ? '' : '<button type="button" class="nut-bo" data-ng-bo="' + thoat(ma) + '">✕ Bỏ</button>') + '</div>';
-  if (ng.mo === ma && !ng.nhieu) {
+              (ng.nhieu || p.da_sang ? '' : '<button type="button" class="nut-bo" data-ng-bo="' + thoat(ma) + '">✕ Bỏ</button>') + '</div>';
+  if (ng.mo === ma && !ng.nhieu && p.da_sang) {
+    h += '<div class="nho" style="padding:6px 2px">' + thoat(p.ho_ten) + ' đã sang ' + thoat(p.da_sang.ten_ca) + ', ca đó đã báo nhận. ' +
+         'Không cần chọn gì — gửi là ca này tự ghi "Sang ca khác".</div>';
+  } else if (ng.mo === ma && !ng.nhieu) {
     h += '<div class="viec">' + viecCua(u, p).map(function (x) {
       var dang = v === x[0] && (x[0] !== 'di' || ng.sang_ca[ma] === x[1]);
       return '<button type="button" data-ng-viec="' + x[0] + '" data-ng-ca="' + (x[1] || '') + '" data-ng-id="' + thoat(ma) + '"' +
@@ -1836,7 +1850,14 @@ function khopNg(p, tim) {
 }
 function tenGoi(p) { var t = boDauNg(p.ho_ten).split(' '); return t[t.length - 1] + ' ' + boDauNg(p.ho_ten); }
 
+/** 3.78 — một dòng tích "nhận" người đang ở ca khác (kết quả tìm + người đã tích ở mục Nhận). */
+function dongKeo(u, x) {
+  var tt = x.tt_ca && x.tt_ca !== 'lam' && TEN_TT_NG[x.tt_ca] ? ' (' + TEN_TT_NG[x.tt_ca].toLowerCase() + ')' : '';
+  return dongTick('nhan', x.ma_lam, !!u.ng.nhan[x.ma_lam], x.ho_ten, [x.nam_sinh, x.cccd4 ? '***' + x.cccd4 : '',
+    'đang ở ' + (x.ten_ca || 'ca khác') + tt, u.ng.nhan[x.ma_lam] ? 'nhận vào ca này, tính đi làm' : 'tích = nhận sang ca này'].filter(String).join(' · '));
+}
 function veDsNguoi(u) {
+  apDaSang(u);
   var ng = u.ng, tn = u.theo_nguoi, h = '';
   var dem = function (tt) { return ng.nen.filter(function (p) { return p.tt === tt; }).length; };
   var nViec = ng.nen.filter(function (p) { return ng.viec[p.ma_lam]; }).length;
@@ -1851,9 +1872,15 @@ function veDsNguoi(u) {
   if (ng.tim) {
     var kq = ng.nen.filter(function (p) { return khopNg(p, ng.tim); });
     var coGoiY = coSoatNg(tn) && !ng.nhieu && tn.soat.some(function (p) { return khopNg(p, ng.tim); });   // 3.63.1 — gợi ý nằm dưới
+    var kk = ng.nhieu ? [] : keoCua(u).filter(function (p) { return khopNg(p, ng.tim); });              // 3.78 — người ở ca khác
     h += theNguoi(u, 'Tìm "' + thoat(ng.timGoc) + '"', kq.slice(0, TIM_TOI_DA), coGoiY ? 'Chưa có trong danh sách có tên — có trong 📋 Gợi ý tên ngay dưới.'
-                  : 'Không thấy ai. Thử gõ ít chữ hơn, hoặc 4 số cuối căn cước.');
+                  : kk.length ? 'Không có trong danh sách ca này — có ở ca khác ngay dưới.' : 'Không thấy ai. Thử gõ ít chữ hơn, hoặc 4 số cuối căn cước.');
     if (kq.length > TIM_TOI_DA) h += '<div class="mach" style="text-align:center">Còn ' + (kq.length - TIM_TOI_DA) + ' người khớp nữa — gõ thêm chữ hoặc năm sinh để thu hẹp.</div>';
+    if (kk.length) {
+      h += '<div class="khoi"><h3>↪️ Đang ở ca khác <span class="nho" style="font-weight:600">· ' + kk.length + ' người</span></h3>' +
+           '<div class="ghi">Người này hôm nay sang làm ở ca này? Tích để nhận — ca kia lần báo sau tự trừ, không phải làm gì.</div>' +
+           kk.slice(0, TIM_TOI_DA).map(function (x) { return dongKeo(u, x); }).join('') + '</div>';
+    }
   } else if (ng.loc === 'goi') {
     var moi = moiCuaDV(u), dx = ng.nen.filter(function (p) { return p.de_xuat; });
     h += '<div class="khoi"><h3>Máy gợi ý — đã tích sẵn</h3><div class="ghi">Bỏ tích người không đúng — ai báo vào làm mà không đi làm / đã nghỉ thì bấm ✕ Không vào làm hoặc 🚪 Nghỉ việc dưới tên. Chốt xong sổ lao động tự đổi theo.</div>';
@@ -1876,11 +1903,16 @@ function veDsNguoi(u) {
       h += '<div class="ng"><div class="hang-viec"><span class="nhan-tt lam">＋ thêm tay</span><b>' + thoat(t.ho_ten) + '</b>' +
            '<button type="button" class="nut-bo" data-ng-bo-them="' + i + '">✕ Bỏ</button></div></div>';
     });
-    if (tn.nhan.length) {
+    var keoTich = keoCua(u).filter(function (x) { return ng.nhan[x.ma_lam]; });
+    if (tn.nhan.length || keoCua(u).length) {
       h += '<div class="nhan-nhom">↪️ Nhận từ ca khác</div>';
       tn.nhan.forEach(function (x) {
-        h += dongTick('nhan', x.ma_lam, !!ng.nhan[x.ma_lam], x.ho_ten, [x.nam_sinh, 'ca kia báo chuyển sang', TEN_TT_NG[x.tt].toLowerCase()].filter(String).join(' · '));
+        h += dongTick('nhan', x.ma_lam, !!ng.nhan[x.ma_lam], x.ho_ten, [x.nam_sinh, x.ten_ca ? 'nhận từ ' + x.ten_ca : 'ca kia báo chuyển sang',
+                                                                          TEN_TT_NG[x.tt].toLowerCase()].filter(String).join(' · '));
       });
+      keoTich.forEach(function (x) { h += dongKeo(u, x); });
+      // 3.78 — ca kia chưa báo chuyển đi (đảo ca: ca ngày báo trước ca đêm) → ca này tự tìm người và nhận
+      if (keoCua(u).length) h += '<div class="nho" style="padding:6px 2px">👉 Có người từ ca khác sang mà chưa thấy ở đây? Gõ tên ở ô tìm 🔎 phía trên, rồi tích để nhận.</div>';
     }
     if (dx.length) {
       h += '<div class="nhan-nhom">⏳ Người tuyển đề xuất nghỉ</div>';
@@ -1889,7 +1921,9 @@ function veDsNguoi(u) {
     h += '</div>';
     var canh = ng.nen.filter(function (p) { return p.noi_khac && p.noi_khac.length; });
     if (canh.length) h += theNguoi(u, '⚠️ Đang làm thêm ở nơi khác', canh);
-    var daChon = ng.nen.filter(function (p) { return ng.viec[p.ma_lam] && !p.de_xuat; });
+    var daSang = ng.nen.filter(function (p) { return p.da_sang; });
+    if (daSang.length) h += theNguoi(u, '↪️ Đã sang ca khác — ca kia đã nhận, máy tự trừ', daSang);
+    var daChon = ng.nen.filter(function (p) { return ng.viec[p.ma_lam] && !p.de_xuat && !p.da_sang; });
     if (daChon.length) h += theNguoi(u, 'Đã chọn hôm nay', daChon);
     h += '<div class="khoi"><h3>Còn lại</h3><div class="ghi">Đang nghỉ phép <b>' + dem('np') + '</b> · không báo <b>' + dem('kp') + '</b> · chờ việc <b>' +
          dem('cv') + '</b> — bấm nút lọc phía trên để xem, chọn "Đi làm lại".<br>Đang đi làm <b>' + dem('lam') + '</b> người — không bày ra hết. ' +
@@ -1899,8 +1933,9 @@ function veDsNguoi(u) {
     if (!cv.length) h += theNguoi(u, 'Đã chọn hôm nay', [], 'Chưa chọn việc cho ai.');
     Object.keys(TEN_VIEC_NG).forEach(function (v) {
       var ds = cv.filter(function (p) { return ng.viec[p.ma_lam] === v; });
-      if (ds.length) h += theNguoi(u, '→ ' + TEN_VIEC_NG[v], ds, '', '<button type="button" class="nut-bo" data-ng-bo-nhom="' + v + '">✕ Bỏ "' +
-                                   TEN_VIEC_NG[v] + '" của cả ' + ds.length + ' người</button>');
+      var boDuoc = ds.filter(function (p) { return !p.da_sang; }).length;      // 3.78 — người ca kia đã nhận không bỏ được
+      if (ds.length) h += theNguoi(u, '→ ' + TEN_VIEC_NG[v], ds, '', boDuoc ? '<button type="button" class="nut-bo" data-ng-bo-nhom="' + v + '">✕ Bỏ "' +
+                                   TEN_VIEC_NG[v] + '" của cả ' + boDuoc + ' người</button>' : '');
     });
   } else if (ng.loc === 'lam' || ng.loc === 'tat') {
     var ds = ng.nen.filter(function (p) { return ng.loc === 'tat' || p.tt === 'lam'; }).sort(function (a, b) {
@@ -2003,7 +2038,7 @@ function bamNguoi(u, e) {
     veDsNguoi(u); return;
   }
   if (d.ngBoNhom) {
-    var ds = ng.nen.filter(function (x) { return ng.viec[x.ma_lam] === d.ngBoNhom; });
+    var ds = ng.nen.filter(function (x) { return ng.viec[x.ma_lam] === d.ngBoNhom && !x.da_sang; });
     chupNg(u, 'Bỏ "' + TEN_VIEC_NG[d.ngBoNhom] + '" của ' + ds.length + ' người');
     ds.forEach(function (x) { delete ng.viec[x.ma_lam]; delete ng.sang_ca[x.ma_lam]; });
     veDsNguoi(u); return;
@@ -2016,7 +2051,7 @@ function bamNguoi(u, e) {
   }
   if (d.ngMoi || d.ngNhan) {
     var loai = d.ngMoi ? 'moi' : 'nhan', ma = d.ngMoi || d.ngNhan;
-    var x = (loai === 'moi' ? u.theo_nguoi.moi : u.theo_nguoi.nhan).filter(function (y) { return y.ma_lam === ma; })[0];
+    var x = (loai === 'moi' ? u.theo_nguoi.moi : u.theo_nguoi.nhan.concat(keoCua(u))).filter(function (y) { return y.ma_lam === ma; })[0];
     chupNg(u, (ng[loai][ma] ? 'Bỏ tích ' : 'Tích ') + x.ho_ten + (loai === 'moi' ? ' (Mới)' : ' (nhận ca)'));
     if (ng[loai][ma]) delete ng[loai][ma]; else { ng[loai][ma] = true; if (loai === 'moi') delete ng.bo_moi[ma]; }
     veDsNguoi(u); return;
@@ -2118,7 +2153,8 @@ function veDanNg(u) {
  */
 function trungTenNg(u, ten) {
   var k = boDauNg(ten), tn = u.theo_nguoi, ra = [];
-  [[u.ng.nen, 'trong danh sách'], [moiCuaDV(u), 'ở mục Mới vào làm'], [tn.nhan, 'ở mục Nhận từ ca khác'], [u.ng.them, 'vừa thêm tay']].forEach(function (x) {
+  [[u.ng.nen, 'trong danh sách'], [moiCuaDV(u), 'ở mục Mới vào làm'], [tn.nhan, 'ở mục Nhận từ ca khác'], [u.ng.them, 'vừa thêm tay'],
+   [keoCua(u), 'đang ở ca khác — gõ tên ở ô tìm 🔎 rồi tích nhận']].forEach(function (x) {     // 3.78
     x[0].forEach(function (p) {
       if (boDauNg(p.ho_ten) !== k) return;
       ra.push('<b>' + thoat(p.ho_ten) + '</b> (' + thoat([p.nam_sinh, p.cccd4 ? '***' + p.cccd4 : '', x[1]].filter(Boolean).join(' · ')) + ')');
