@@ -664,7 +664,7 @@ function taiDanhSach() {
 // Giờ kế toán đã chốt tháng ở hệ công–lương, máy chủ khớp theo số CCCD; trang chỉ nhận ô của từng phiếu (theo_ma) / lượt (theo_lam):
 // { gio, dat } · { thieu } (đang làm ở công ty đã có giờ mà không có dòng) · { ct_chua } (công ty chưa có giờ). Không cất gì vào máy.
 var gioDL = null, thangGio = '', locThieu = false;
-var NHAN_DAT_GIO = { dat: '<span class="gio-dat">✅ Đạt</span>', khong_dat: '<span class="gio-khong">❌ Không đạt</span>', '': '<span class="gio-ro">chưa rõ Đạt</span>' };
+var NHAN_DAT_GIO = { dat: '<span class="gio-dat">✅ Đạt</span>', khong_dat: '<span class="gio-khong">❌ Không đạt</span>', '': '<span class="gio-ro">chưa rõ Đạt</span>', khong_xet: '<span class="gio-ro">chính thức, không xét Đạt</span>' };
 function taiGio(thang) {
   ghiGio('⏳ Đang lấy giờ làm từ hệ lương…');
   return goiAPI({ token: TOKEN_API, hanh_dong: 'dlt_gio', thang: thang || '' }, '', false).then(function (kq) {

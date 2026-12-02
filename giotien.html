@@ -126,6 +126,7 @@
   .tt-dat{color:#17663a;font-weight:600}
   .tt-khong_dat{color:#5f6b76;font-weight:600}
   .tt-chua_ro{color:#6b4e00;font-weight:600}
+  .tt-khong_xet{color:#5f6b76}
   .tt-thieu{color:#8a1c13;font-weight:600}
   .tt-he{color:#6b4e00;font-weight:600}
   .goi-bang{margin:6px 14px 0;font-size:16px;color:var(--mo)}
@@ -205,6 +206,7 @@
         <option value="dat">✅ Đạt</option>
         <option value="khong_dat">⏸ Không đạt</option>
         <option value="chua_ro">❔ Chưa rõ Đạt</option>
+        <option value="khong_xet">➖ Chính thức (không xét Đạt)</option>
         <option value="ghi_khac">📝 Kế toán ghi người tuyển khác</option>
       </select>
     </div>
@@ -376,8 +378,8 @@ $('che_do').addEventListener('click', function (e) {
 });
 
 /** Đạt: 'dat' | 'khong_dat' | '' (ô Đạt trong file kế toán trống / lỗi). */
-var NHAN_DAT = { dat: '✅ Đạt', khong_dat: '⏸ Không đạt', '': '❔ Chưa rõ' };
-function khoaDat(d) { return d.dat === 'dat' || d.dat === 'khong_dat' ? d.dat : ''; }
+var NHAN_DAT = { dat: '✅ Đạt', khong_dat: '⏸ Không đạt', '': '❔ Chưa rõ', khong_xet: '➖ Không xét (chính thức)' };
+function khoaDat(d) { return d.dat === 'dat' || d.dat === 'khong_dat' || d.dat === 'khong_xet' ? d.dat : ''; }
 function veSo() {
   var kq = duLieu;
   if (!kq.thang || !kq.co_thang) {
@@ -387,11 +389,12 @@ function veSo() {
   }
   $('khoi_so').classList.remove('an');
   // 3.73 (ADR 0002): bảng + tổng = người mình tuyển THEO HỆ THỐNG (người tuyển đầu tháng). Giờ của mọi người trong bảng (cả Không đạt)
-  var ds = kq.ds, tongGio = 0, dem = { dat: 0, khong_dat: 0, '': 0 }, tatCa = kq.xem === 'tat_ca';
+  var ds = kq.ds, tongGio = 0, dem = { dat: 0, khong_dat: 0, '': 0, khong_xet: 0 }, tatCa = kq.xem === 'tat_ca';
   ds.forEach(function (d) { tongGio += d.gio; dem[khoaDat(d)]++; });
   $('tong').innerHTML = 'Tháng ' + thangNam(kq.thang) + ' — tổng giờ ' + (tatCa ? 'mọi người tuyển' : 'người bạn tuyển') + '<span class="lon">' + so(lamTron(tongGio)) + ' giờ</span>' +
     '<div class="ba"><span>👥 ' + ds.length + ' người</span><span>✅ ' + dem.dat + ' Đạt</span><span>⏸ ' + dem.khong_dat + ' Không đạt</span>' +
-    (dem[''] ? '<span>❔ ' + dem[''] + ' chưa rõ Đạt</span>' : '') + '</div>' +
+    (dem[''] ? '<span>❔ ' + dem[''] + ' chưa rõ Đạt</span>' : '') +
+    (dem.khong_xet ? '<span>➖ ' + dem.khong_xet + ' chính thức (không xét Đạt)</span>' : '') + '</div>' +
     (kq.he_chuan ? '<div style="margin-top:4px">Tính theo danh sách tuyển trong hệ thống: ' + (tatCa ? 'mỗi người lao động tính cho người tuyển' : 'người bạn tuyển') +
       ' từ đầu tháng, ở từng công ty. Tên người tuyển kế toán ghi khác thì xem ở "🧾 Cần xử lý".</div>' : '') +
     '<div style="margin-top:4px">Kế toán cập nhật lúc ' + thoat(kq.cap_nhat_luc || '—') + gioLay(kq.lay_luc) + '</div>';

@@ -34,7 +34,7 @@
 // 3.72: quanso.html — khối 🔢 bắt ghi tên người nghỉ, gõ tên trùng người có tên thì nhắc + nút chuyển — đổi BAN.
 // 3.74: quanso.html — ngày quên báo bị khoá, dải vàng khi ở ngày đã qua, hỏi lại khi gửi ngày đã qua — đổi BAN.
 // 3.76: phancong.html — nút "✅ Chốt phân công", không gửi tin Zalo thì báo thường (không đỏ) — đổi BAN.
-var BAN = 'ds-3.76.0';
+var BAN = 'ds-3.77.0';
 var TEP = ['danhsach.html', 'trangchu.html', 'phancong.html', 'quanso.html',
            'cau-hinh.js', 'goi-may-chu.js', 'goi-dau.js', 'ngoai-zalo.js', 'vanphong.js', 'vanphong.css', 'thanh-menu.js',
            'bang-chung.js',
