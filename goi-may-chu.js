@@ -111,8 +111,12 @@ function goiMayChu_(body, tuy) {
       // Báo hết giờ TRƯỚC rồi mới huỷ fetch — để lỗi "hết giờ" thắng, không bị đọc thành "mất mạng".
       hen = setTimeout(function () { sai(loiGoi_('het_gio')); if (dk) dk.abort(); }, han);
     });
-    var goi = fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                               body: noi, signal: dk ? dk.signal : undefined })
+    var tuyFetch = { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                     body: noi, signal: dk ? dk.signal : undefined };
+    // 3.81: cú ghi xin trình duyệt GIỮ kết nối khi trang bị đóng / chuyển ứng dụng giữa chừng (tuy.giu_ket_noi). Trình duyệt
+    // chỉ nhận gói ≤ 64 KB (chữ có dấu tới 3 byte → giới hạn 20.000 ký tự) — lớn hơn thì gửi thường. Trả lời vẫn có thể lạc: trang tự hỏi lại bằng mã lượt (danhsach.html).
+    if (tuy && tuy.giu_ket_noi && noi.length < 20000) tuyFetch.keepalive = true;
+    var goi = fetch(URL_API, tuyFetch)
       .then(function (r) { return r.text(); }, function () { throw loiGoi_('mang'); })
       .then(function (t) {
         try { return JSON.parse(t); } catch (e) { throw loiGoi_('may_chu'); }

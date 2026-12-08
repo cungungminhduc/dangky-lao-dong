@@ -565,14 +565,16 @@ $('nut_hien_mk').addEventListener('click', function () { hienMatKhau($('dn_mk').
 $('nut_thoat').addEventListener('click', function () {
   var con = soChuaGui();
   hopHoi({ tieu: 'Đăng xuất khỏi máy này?',
-           noi: con ? 'Còn ' + con + ' người đã chọn mà CHƯA GỬI — đăng xuất là mất. Muốn giữ thì bấm "Thôi" rồi Gửi trước.'
-                    : 'Danh sách lưu trong máy này sẽ bị xoá.',
+           noi: (layLuotTreo() ? 'Lượt gửi trước chưa nhận được trả lời — bấm "Thôi", chờ trang hỏi lại xong rồi hãy đăng xuất.\n\n' : '') +
+         (con ? 'Còn ' + con + ' người đã chọn mà CHƯA GỬI — đăng xuất là mất. Muốn giữ thì bấm "Thôi" rồi Gửi trước.'
+              : 'Danh sách lưu trong máy này sẽ bị xoá.'),
            dong: 'Đăng xuất', thoi: 'Thôi' }).then(function (ok) {
     if (!ok) return;
     // Máy này không còn là của người dùng nữa → xoá cả danh sách nhớ lẫn đánh dấu chưa gửi.
     xoaDanhSachNho();
     if (typeof xoaHetBanNho_ === 'function') xoaHetBanNho_();   // 3.36: cả gói của trang chủ
     xoaNho();
+    xoaLuotTreo();                                               // 3.81
     datPhien('');
     veManDangNhap('');
   });
@@ -1495,6 +1497,9 @@ function moNgay(ngay) {
       nhoDanhSach(ngay, kq, lucSoDS);
       if (tuGoi) $('tom').textContent += ' · cập nhật lúc ' + gioCua(tuGoi.luc);   // chốt 1: số từ gói luôn ghi giờ
       demChon();          // đánh dấu chưa gửi nhớ từ lần trước phải hiện lên thanh dưới ngay
+      // 3.81: bấm Gửi rồi thoát → mở lại: bỏ dấu máy chủ đã có, rồi tự hỏi lại lượt chưa rõ kết quả (không gửi trùng)
+      doiChieuDanhDau();
+      setTimeout(kiemLuotTreo, 0);   // sau khi khối dọn dẹp bên dưới chạy xong (dangTaiDS = false)
     })
     .catch(function () {
       // Mất mạng mà đang có bản cũ trên màn hình thì nói rõ, đừng xoá mất cái người ta đang xem.
@@ -1540,6 +1545,7 @@ function chuTom(nhan, ngayHienThi, tong, daDon, caN, caD) {
  * chỉ hiện dải "Làm mới". Không có hẹn giờ nào: trần 40 lượt/phút là trần chung cả hệ. */
 function khiQuayLai() {
   if ($('man_ds').classList.contains('an') || dangXemTruoc || dangTaiDS || !lucSoDS) return;
+  if (layLuotTreo()) { kiemLuotTreo(); return; }   // 3.81: bấm Gửi rồi thoát ra — quay lại là tự hỏi kết quả lượt đó
   var tuoi = typeof conTuoi_ === 'function' ? conTuoi_(lucSoDS) : (new Date().getTime() - lucSoDS < 120000);
   if (tuoi) return;
   if (soChuaGui() > 0) { $('dai_moi').classList.remove('an'); return; }
@@ -1812,12 +1818,15 @@ function veLaiGoi(ma) {
 function demChon() {
   var n = soChuaGui();
   $('dem').textContent = n;
-  $('thanh').classList.toggle('an', n === 0);
+  var treo = layLuotTreo();
+  $('thanh').classList.toggle('an', n === 0 && !treo);
   capNhatDauCT();
   // Có lựa chọn mới thì nút GỬI sáng lại, và dòng "đã gửi lúc..." biến đi.
-  if (n > 0) {
+  if (n > 0 && !treo) {
     $('gui_le').disabled = $('gui_gop').disabled = false;
     $('da_gui_ghi').classList.add('an');
+  } else if (treo && !dangGuiLuot) {
+    $('gui_le').disabled = $('gui_gop').disabled = false;   // 3.81: bấm Gửi = hỏi lại lượt treo
   }
 }
 
@@ -2142,17 +2151,19 @@ function noiDungKetQua(kq, guiNgay) {
     }).join('\n'));
   }
   if (kq.canh_bao && kq.canh_bao.length) noi.push('Lưu ý:\n' + kq.canh_bao.map(tenTheoMa).join('\n'));
+  // 3.81: báo lại y như đã báo → máy chủ không ghi lại, không gửi tin lần hai. Nói rõ ai, báo lúc nào, ai báo.
+  var daBao = kq.da_bao_truoc || [];
+  if (daBao.length) {
+    noi.push('Đã báo từ trước — không gửi lại tin cho ' + daBao.length + ' người:\n' + daBao.map(function (o) {
+      return '• ' + (o.ho_ten || o.ma_ld) + ': ' + (o.tinh_trang === 'da_vao_lam' ? 'vào làm' : 'không vào làm') +
+             (o.luc ? ', báo lúc ' + o.luc : '') + (o.nguoi ? ' (' + o.nguoi + ')' : '');
+    }).join('\n'));
+  }
   return { tieu: 'Đã ghi ' + kq.da_ghi + ' người, gửi ' + kq.so_tin + ' tin vào nhóm Zalo', noi: noi.join('\n\n') };
 }
 
-function gui(gop) {
-  // 3.32: đang bày bản nhớ, máy chủ chưa xác nhận vé → chưa gửi. Đánh dấu vẫn nằm trong máy (ghiNho).
-  if (dangXemTruoc) {
-    hopHoi({ tieu: 'Chưa gửi được', dong: 'Đã hiểu',
-             noi: 'Đang xác nhận đăng nhập với máy chủ — gửi được ngay khi xong. Đánh dấu của bạn vẫn được giữ.' });
-    return;
-  }
-  // MỘT cú gọi cho cả lượt: kết quả gọi + tình trạng vào làm đi chung một gói.
+/** Các mục chờ gửi đang có trong máy, đúng dạng gửi lên máy chủ (gọi · vào làm · đón · sửa). Chữ mô tả không gửi. */
+function dungDsGui() {
   var ds = Object.keys(chonTT).map(function (m) {
     return { ma_ld: m, loai: 'lam', tinh_trang: chonTT[m].tinh_trang, ly_do: chonTT[m].ly_do };
   });
@@ -2162,45 +2173,167 @@ function gui(gop) {
     ds.push({ ma_ld: m, loai: 'goi', ket_qua: c.ket_qua, so_lan_them: c.so_lan_them });
   });
   Object.keys(chonDon).forEach(function (m) { ds.push({ ma_ld: m, loai: 'don' }); });
-  // 3.43: sửa chờ gửi đi chung lượt này (máy chủ ghi SAU vào làm / gọi / đón). Chữ mô tả chỉ để hiện, không gửi.
+  // 3.43: sửa chờ gửi đi chung lượt này (máy chủ ghi SAU vào làm / gọi / đón).
   Object.keys(chonSua).forEach(function (m) {
     var s = chonSua[m];
     var muc = { ma_ld: m, loai: 'sua', ca_lam: s.ca_lam, nguoi_nhap: s.nguoi_nhap, ma_ct: s.ma_ct };
     if (s.ngay) muc.ngay = s.ngay;          // 3.45
     ds.push(muc);
   });
-  var guiNgay = ds.some(function (x) { return !!x.ngay; });
+  return ds;
+}
+
+function gui(gop) {
+  // 3.32: đang bày bản nhớ, máy chủ chưa xác nhận vé → chưa gửi. Đánh dấu vẫn nằm trong máy (ghiNho).
+  if (dangXemTruoc) {
+    hopHoi({ tieu: 'Chưa gửi được', dong: 'Đã hiểu',
+             noi: 'Đang xác nhận đăng nhập với máy chủ — gửi được ngay khi xong. Đánh dấu của bạn vẫn được giữ.' });
+    return;
+  }
+  if (dangGuiLuot) return;                 // đang có một lượt trên đường đi — bấm thêm không làm nhanh hơn
+  // 3.81: còn lượt TRƯỚC chưa rõ kết quả → hỏi lại đúng lượt đó trước (cùng mã, máy chủ không làm hai lần),
+  // xong mới gửi phần còn lại. Không gộp hai lượt làm một: lượt cũ có thể đã ghi rồi.
+  if (layLuotTreo()) {
+    kiemLuotTreo().then(function (xong) { if (xong && !layLuotTreo() && soChuaGui() > 0) gui(gop); });
+    return;
+  }
+  var ds = dungDsGui();
   if (!ds.length) return;
   if (ds.length > 100) {
     hopHoi({ tieu: 'Chưa gửi được', dong: 'Đã hiểu',
              noi: 'Mỗi lượt gửi tối đa 100 người. Hiện đang chọn ' + ds.length + ' — bỏ chọn bớt rồi gửi làm hai lượt.' });
     return;
   }
+  guiLuot({ ma: taoMaLuot(), ds: ds, gop: gop === true, ngay: ngayXem, luc: new Date().getTime() }, false);
+}
+
+/* ---------- 3.81 — LƯỢT GỬI CHƯA RÕ KẾT QUẢ ----------
+ * Lỗi thật 08/12/2026: người đón bấm Gửi rồi thoát ra làm việc khác. Máy chủ ĐÃ ghi vào làm và gửi tin 08:09, nhưng trang
+ * không nhận được trả lời nên giữ nguyên dấu "chưa gửi"; mở lại thấy vẫn chờ → 10:24 báo lại, nhóm Zalo nhận tin trùng.
+ * Cách chữa: mỗi lượt có MÃ, cất trong máy (KHOA_DANG_GUI) cho tới khi có trả lời. Mở lại / quay lại trang mà lượt còn đó
+ * → tự gửi lại ĐÚNG lượt đó với ĐÚNG mã: máy chủ đã làm thì trả kết quả cũ (lap_lai), chưa làm thì làm bây giờ.
+ * Người dùng không phải nhớ đã gửi hay chưa, không phải đánh dấu lại.
+ */
+var KHOA_DANG_GUI = 'tuyendung_dang_gui_v1';
+var HAN_LUOT_TREO_MS = 5 * 60 * 60 * 1000;   // máy chủ giữ kết quả 6 giờ; quá 5 giờ thì thôi hỏi, đối chiếu danh sách lo
+var dangGuiLuot = false;
+var CHU_GUI_LE = 'Gửi từng người (mỗi người 1 tin)', CHU_GUI_GOP = 'Gửi chung 1 tin cho cả nhóm';
+
+function taoMaLuot() {
+  return 'gtd-' + new Date().getTime().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+function layLuotTreo() {
+  try {
+    var v = JSON.parse(localStorage.getItem(KHOA_DANG_GUI) || 'null');
+    return (v && typeof v.ma === 'string' && Array.isArray(v.ds) && v.ds.length) ? v : null;
+  } catch (e) { return null; }
+}
+function catLuotTreo(v) { try { localStorage.setItem(KHOA_DANG_GUI, JSON.stringify(v)); } catch (e) {} }
+function xoaLuotTreo() { try { localStorage.removeItem(KHOA_DANG_GUI); } catch (e) {} }
+
+/** Dòng nhỏ trên thanh Gửi — luôn hiện cả thanh để người dùng thấy. */
+function baoThanh(chu) {
+  var g = $('da_gui_ghi');
+  g.textContent = chu;
+  g.classList.remove('an');
+  $('thanh').classList.remove('an');
+}
+
+/**
+ * Gửi MỘT lượt (mới, hoặc lượt treo hỏi lại). Trả Promise<true khi máy chủ đã trả lời xong lượt này>.
+ * laKiemLai: lượt treo tự hỏi lại lúc mở trang — mạng hỏng thì chỉ báo một dòng, không bật hộp mỗi lần mở trang.
+ */
+function guiLuot(luot, laKiemLai) {
+  var guiNgay = luot.ds.some(function (x) { return !!x.ngay; });
+  catLuotTreo(luot);
+  dangGuiLuot = true;
   var n1 = $('gui_le'), n2 = $('gui_gop');
   n1.disabled = n2.disabled = true;
-  var cu = (gop ? n2 : n1).textContent;
-  (gop ? n2 : n1).textContent = 'Đang gửi…';
-  goiAPI({ token: TOKEN_API, hanh_dong: 'gui_thay_doi', ds: ds, gop: gop })
+  (luot.gop ? n2 : n1).textContent = laKiemLai ? 'Đang hỏi lại…' : 'Đang gửi…';
+  baoThanh(laKiemLai ? '⏳ Đang hỏi máy chủ lượt gửi lúc ' + gioCua(luot.luc) + '…'
+                     : '⏳ Đang gửi… Thoát ra cũng không sao — mở lại trang, máy tự kiểm, không gửi trùng.');
+  function traNut() {
+    dangGuiLuot = false;
+    n1.textContent = CHU_GUI_LE; n2.textContent = CHU_GUI_GOP;
+    n1.disabled = n2.disabled = false;
+  }
+  return goiAPI({ token: TOKEN_API, hanh_dong: 'gui_thay_doi', ds: luot.ds, gop: luot.gop, ma_yeu_cau: luot.ma },
+                { giu_ket_noi: true })
     .then(function (kq) {
-      if (!kq) return;
+      traNut();
+      if (!kq) return false;                 // vé hết — goiAPI đã đưa về màn đăng nhập, lượt vẫn cất để hỏi lại
       if (!kq.ok) {
+        if (kq.ma === 'DANG_XU_LY' || kq.ma === 'BAN') {
+          baoThanh('⏳ Máy chủ đang làm lượt gửi lúc ' + gioCua(luot.luc) + ' — bấm Gửi sau ít giây để hỏi lại (không gửi trùng).');
+          if (!laKiemLai) hopHoi({ tieu: 'Máy chủ đang làm', dong: 'Đã hiểu', noi: (kq.loi || 'Hệ thống đang bận.') });
+          return false;
+        }
+        xoaLuotTreo();                       // máy chủ từ chối = chưa ghi gì → lần bấm sau là lượt mới
         hopHoi({ tieu: 'Chưa gửi được', dong: 'Đã hiểu',
                  noi: (kq.loi || 'Máy chủ không nhận.') + '\nĐánh dấu vẫn giữ trong máy — bấm Gửi lại sau ít phút.' });
-        return;
+        demChon();
+        return false;
       }
-      // "Bỏ qua" khác "hỏng": người đã được đón trước đó thì mình CỐ Ý không đè lên,
-      // nhưng vẫn phải nói ra, không thì người đón tưởng đã ghi.
+      xoaLuotTreo();
       var nd = noiDungKetQua(kq, guiNgay);
+      if (kq.lap_lai) {
+        nd = { tieu: '✅ Lượt gửi lúc ' + gioCua(luot.luc) + ' đã tới máy chủ',
+               noi: 'Máy chủ đã ghi từ lúc đó — không gửi lại tin vào nhóm Zalo. Bạn không cần báo lại.' +
+                    (nd.noi ? '\n\n' + nd.noi : '') };
+      }
       hopHoi({ tieu: nd.tieu, noi: nd.noi, dong: 'Đã hiểu' });
       // 3.36 chốt 2: gói của trang chủ giữ số TRƯỚC lượt gửi này → bỏ, để mở lại không thấy như chưa gửi.
       if (typeof boMucGoi_ === 'function') boMucGoi_('danh_sach');
-      capNhatSauGui(kq);
+      capNhatSauGui(kq, luot.ds);
+      return true;
     })
     .catch(function () {
-      hopHoi({ tieu: 'Chưa gửi được', dong: 'Đã hiểu',
-               noi: 'Không nối được máy chủ — kiểm tra mạng rồi bấm Gửi lại. Đánh dấu vẫn giữ trong máy.' });
-    })
-    .then(function () { n1.disabled = n2.disabled = false; (gop ? n2 : n1).textContent = cu; });
+      traNut();
+      if (laKiemLai) {
+        baoThanh('⚠️ Lượt gửi lúc ' + gioCua(luot.luc) + ' chưa hỏi được máy chủ (mạng yếu). Bấm Gửi để hỏi lại — không gửi trùng.');
+        return false;
+      }
+      baoThanh('⚠️ Chưa nhận được trả lời của lượt gửi lúc ' + gioCua(luot.luc) + '. Bấm Gửi để hỏi lại — không gửi trùng.');
+      hopHoi({ tieu: 'Chưa chắc đã gửi được', dong: 'Đã hiểu',
+               noi: 'Không nhận được trả lời của máy chủ (mạng yếu, hoặc trang vừa bị đóng). Có thể máy chủ ĐÃ ghi rồi.\n' +
+                    'Đừng đánh dấu lại. Mở lại trang hoặc bấm Gửi — máy tự hỏi lại đúng lượt này, không gửi trùng tin.' });
+      return false;
+    });
+}
+
+/** Còn lượt treo thì hỏi lại. Trả Promise<true khi không còn lượt treo>. Quá hạn thì bỏ — đối chiếu danh sách lo phần đó. */
+function kiemLuotTreo() {
+  var t = layLuotTreo();
+  if (!t) return Promise.resolve(true);
+  if (dangGuiLuot || dangXemTruoc) return Promise.resolve(false);
+  var luc = Number(t.luc) || 0, bayGio = new Date().getTime();
+  if (!luc || luc > bayGio || bayGio - luc > HAN_LUOT_TREO_MS) { xoaLuotTreo(); return Promise.resolve(true); }
+  return guiLuot(t, true);
+}
+
+/**
+ * 3.81 — ĐỐI CHIẾU: vừa có danh sách MỚI của máy chủ → dấu chờ gửi nào máy chủ đã có đúng như thế (đã vào làm / không vào
+ * làm cùng lý do · đã đón) thì bỏ, nói ra tên. Lưới thứ hai cho lượt treo đã quá hạn hoặc gửi từ máy khác.
+ * Kết quả gọi không đối chiếu được (gọi thêm lần nữa là việc thật) — phần đó do lượt treo lo. Trả số người đã bỏ dấu.
+ */
+function doiChieuDanhDau() {
+  var bo = [];
+  dsNgay.forEach(function (g) {
+    g.ds.forEach(function (r) {
+      var m = r.ma_ld, tt = chonTT[m], da = false;
+      if (tt && r.tinh_trang_lam === tt.tinh_trang &&
+          (tt.tinh_trang !== 'khong_vao_lam' || (r.ly_do_khong_lam || '') === (tt.ly_do || ''))) { delete chonTT[m]; da = true; }
+      if (chonDon[m] && r.da_don) { delete chonDon[m]; da = true; }
+      if (da) bo.push(r.ho_ten || m);
+    });
+  });
+  if (!bo.length) return 0;
+  ghiNho();
+  if (soChuaGui() === 0) xoaNho();
+  veLaiTatCa();
+  demChon();
+  baoThanh('✅ ' + bo.length + ' người đã được báo xong từ trước — đã bỏ dấu chờ gửi: ' + bo.join(', ') + '.');
+  return bo.length;
 }
 /**
  * Sau khi gửi xong: xoá đánh dấu của những mã đã ghi được, cập nhật ngay trên màn hình,
@@ -2208,8 +2341,12 @@ function gui(gop) {
  *
  * Mã nào KHÔNG ghi được thì GIỮ NGUYÊN đánh dấu — để họ thấy và thử lại, chứ không
  * biến mất lặng lẽ rồi cả hai bên cùng tưởng là xong.
+ *
+ * 3.81: `dsGui` = đúng các mục ĐÃ GỬI trong lượt này. Chỉ bỏ dấu khi dấu đang có vẫn y như mục đã gửi — người dùng đổi ý
+ * trong lúc chờ (vd Vào làm → Không vào làm) thì dấu mới còn nguyên để gửi tiếp. Màn hình và bản danh sách cất trong máy
+ * cùng được sửa theo, để mở lại trang không bày ra bản TRƯỚC lúc gửi.
  */
-function capNhatSauGui(kq) {
+function capNhatSauGui(kq, dsGui) {
   // ma_ld_xong: gọi / đón / vào làm đã ghi. sua_xong (3.43): sửa đã ghi — tách riêng vì một người có thể vào làm được
   // mà sửa hỏng; phần hỏng phải còn nguyên để người ta thấy và gửi lại.
   var dsXong = kq.ma_ld_xong || [], suaXong = kq.sua_xong || [];
@@ -2219,39 +2356,57 @@ function capNhatSauGui(kq) {
   // để gửi lại. Máy chủ cũ không có → như trước (người trong ma_ld_xong bỏ mọi dấu).
   var xl = kq.xong_loai;
   function da(loai, m) { return xl ? (xl[loai] || []).indexOf(m) >= 0 : !!xong[m]; }
-
-  dsNgay.forEach(function (g) {
-    g.ds.forEach(function (r) {
-      var c = chonGoi[r.ma_ld];
-      if (c && da('goi', r.ma_ld)) {
-        if (c.ket_qua) r.ket_qua_goi = c.ket_qua;
-        r.so_lan_goi = Number(r.so_lan_goi || 0) + Number(c.so_lan_them || 0);
-        if (c.ket_qua && !r.so_lan_goi) r.so_lan_goi = 1;
-      }
-      var tt = chonTT[r.ma_ld];
-      if (tt && da('lam', r.ma_ld)) { r.tinh_trang_lam = tt.tinh_trang; r.ly_do_khong_lam = tt.ly_do; }
-      if (chonDon[r.ma_ld] && da('don', r.ma_ld)) r.da_don = true;
-    });
-  });
+  var daGui = { goi: {}, lam: {}, don: {}, sua: {} };
+  (dsGui || dungDsGui()).forEach(function (x) { if (x && daGui[x.loai]) daGui[x.loai][x.ma_ld] = x; });
 
   // Người báo KHÔNG ĐI thì phiếu đã huỷ — họ không còn trong danh sách đón nữa.
   var boDi = {};
-  Object.keys(chonGoi).forEach(function (m) {
-    if (da('goi', m) && chonGoi[m].ket_qua === 'khong_di') boDi[m] = true;
+  Object.keys(daGui.goi).forEach(function (m) {
+    if (da('goi', m) && daGui.goi[m].ket_qua === 'khong_di') boDi[m] = true;
   });
-  if (Object.keys(boDi).length) {
-    dsNgay.forEach(function (g) {
-      g.ds = g.ds.filter(function (r) { return !boDi[r.ma_ld]; });
+  function apHang(r) {
+    var g = daGui.goi[r.ma_ld];
+    if (g && da('goi', r.ma_ld)) {
+      if (g.ket_qua) r.ket_qua_goi = g.ket_qua;
+      // lượt hỏi lại (lap_lai): danh sách vừa tải đã có số lần gọi mới — không cộng lần hai
+      if (!kq.lap_lai) r.so_lan_goi = Number(r.so_lan_goi || 0) + Number(g.so_lan_them || 0);
+      if (g.ket_qua && !r.so_lan_goi) r.so_lan_goi = 1;
+    }
+    var tt = daGui.lam[r.ma_ld];
+    if (tt && da('lam', r.ma_ld)) { r.tinh_trang_lam = tt.tinh_trang; r.ly_do_khong_lam = tt.ly_do; }
+    if (daGui.don[r.ma_ld] && da('don', r.ma_ld)) r.da_don = true;
+  }
+  function apNhom(nhom) {
+    (nhom || []).forEach(function (g) {
+      (g.ds || []).forEach(apHang);
+      if (Object.keys(boDi).length) g.ds = (g.ds || []).filter(function (r) { return !boDi[r.ma_ld]; });
     });
   }
+  apNhom(dsNgay);
+  // Bản danh sách cất trong máy (bày trước lúc mở lại trang) cũng phải mang kết quả này.
+  var nho = layDanhSachCu(ngayXem);
+  if (nho && nho.kq) { apNhom(nho.kq.nhom); nhoDanhSach(ngayXem, nho.kq, nho.luc); }
 
-  Object.keys(chonGoi).forEach(function (m) { if (da('goi', m)) delete chonGoi[m]; });
-  Object.keys(chonTT).forEach(function (m) { if (da('lam', m)) delete chonTT[m]; });
-  Object.keys(chonDon).forEach(function (m) { if (da('don', m)) delete chonDon[m]; });
+  var giong = function (a, b, cot) { return cot.every(function (k) { return String(a[k] || '') === String(b[k] || ''); }); };
+  Object.keys(daGui.goi).forEach(function (m) {
+    var c = chonGoi[m], g = daGui.goi[m];
+    if (!c || !da('goi', m)) return;
+    if (giong(c, g, ['ket_qua']) && Number(c.so_lan_them || 0) === Number(g.so_lan_them || 0)) { delete chonGoi[m]; return; }
+    // Gọi thêm / đổi kết quả trong lúc chờ: trừ phần đã gửi, giữ phần mới
+    c.so_lan_them = Math.max(0, Number(c.so_lan_them || 0) - Number(g.so_lan_them || 0));
+    if (c.ket_qua === g.ket_qua) c.ket_qua = '';
+    if (!c.ket_qua && !c.so_lan_them) delete chonGoi[m];
+  });
+  Object.keys(daGui.lam).forEach(function (m) {
+    if (chonTT[m] && da('lam', m) && giong(chonTT[m], daGui.lam[m], ['tinh_trang', 'ly_do'])) delete chonTT[m];
+  });
+  Object.keys(daGui.don).forEach(function (m) { if (chonDon[m] && da('don', m)) delete chonDon[m]; });
   // 3.45: máy chủ cũ (không có cờ sua_ngay) báo "sửa xong" mà bỏ qua ngày → giữ mục có ngày, gửi lại sau khi máy chủ lên
   // (phần đã ghi gửi lại là "không đổi"). Không giữ là ngày biến mất lặng lẽ.
   suaXong.forEach(function (m) {
-    if (chonSua[m] && chonSua[m].ngay && kq.sua_ngay !== true) return;
+    if (!chonSua[m]) return;
+    if (chonSua[m].ngay && kq.sua_ngay !== true) return;
+    if (daGui.sua[m] && !giong(chonSua[m], daGui.sua[m], ['ca_lam', 'nguoi_nhap', 'ma_ct', 'ngay'])) return;
     delete chonSua[m];
   });
   ghiNho();
@@ -2271,12 +2426,11 @@ function capNhatSauGui(kq) {
   var con = soChuaGui();
   $('gui_le').disabled = $('gui_gop').disabled = (con === 0);
 
-  var g = $('da_gui_ghi');
-  g.textContent = 'Đã gửi ' + (kq.da_ghi != null ? kq.da_ghi : dsXong.length) + ' người lúc ' + gioBayGio() +
+  var soMoi = kq.da_ghi != null ? kq.da_ghi : dsXong.length;
+  baoThanh((kq.lap_lai ? '✅ Lượt gửi trước đã tới máy chủ (' + soMoi + ' người) — lúc ' : 'Đã gửi ' + soMoi + ' người lúc ') +
+    gioBayGio() +
     (con === 0 ? ' — chọn tình trạng mới thì nút Gửi sáng lại.'
-               : ' — còn ' + con + ' người chưa gửi được, bấm GỬI để thử lại.');
-  g.classList.remove('an');
-  $('thanh').classList.remove('an');
+               : ' — còn ' + con + ' người chưa gửi được, bấm GỬI để thử lại.'));
 }
 
 function gioBayGio() {
