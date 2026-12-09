@@ -55,6 +55,13 @@
             justify-content: flex-start; align-items: flex-start; padding: 12px 14px; }
   .dau-ct .mui { color: var(--chinh); font-size: 1.1rem; min-width: 22px; }
   .dau-ct b { display: block; font-size: 1.05rem; }
+  /* 2.14.0 — màn quản lý điểm: chỉ lương tuần */
+  .ct.ql { padding: 16px; }
+  .ct.ql .ql-ten { font-size: 1.2rem; margin: 0; }
+  .ct.ql .phu { color: var(--mo); font-size: 1rem; margin: 4px 0 0; }
+  .ct.ql .ql-tai { width: 100%; min-height: 56px; font-size: 1.1rem; margin: 14px 0 6px; }
+  .ct.ql .ql-h { font-size: 1rem; margin: 14px 0 6px; }
+  .ct.ql .ky-ngan p { font-size: 1rem; margin: 4px 0; }
   .dau-ct .phu, .dau-ct .tom-ct { display: block; color: var(--mo); font-size: 1rem; margin-top: 2px; }
   .ct.mo .dau-ct { background: #eff6ff; border-radius: 12px 12px 0 0; }
   .than-ct { padding: 12px 16px 16px; }
@@ -499,15 +506,15 @@ var trangThai = { phien: '', tk: null, luoi: null, dangTai: null, kqDoc: null };
 function nho(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (x) {} }
 function doc(k) { try { return localStorage.getItem(k); } catch (x) { return null; } }
 /** Máy tính bày kiểu lưới, điện thoại kiểu thẻ. Thiếu tệp lưới thì kiểu thẻ. Luật giữ một chỗ: chỉ vài hàm dưới đây rẽ nhánh theo cái này. */
-function kieuLuoi() { return typeof KieuLuoi !== 'undefined' && KieuLuoi.dangBat(); }
+function kieuLuoi() { return typeof KieuLuoi !== 'undefined' && KieuLuoi.dangBat() && !chiLuongTuan(); }   // 2.14.0: quản lý điểm luôn ở màn thẻ gọn
 function hien(id) {
   var kl = kieuLuoi();
   if (kl && id === 'mLuoi') id = 'mKL';              // màn thẻ công ty × tháng → trang Việc tháng
   ['mDangNhap', 'mLuoi', 'mTai', 'mQT', 'mGio', 'mPH', 'mThangN', 'mSo', 'mKL', 'mCK'].forEach(function (m) { $(m).classList.toggle('an', m !== id); });
   var viec = { mLuoi: 'luong', mTai: 'luong', mQT: 'luong', mGio: 'gio', mPH: 'ph', mThangN: 'thangn', mSo: 'so', mCK: 'ck' }[id];
   // vé 08: quản lý / trưởng nhóm thuần vẫn không có menu (vào thẳng 💬); có thêm chức vụ Chuyển tiền thì có menu 💬 + 💸
-  $('menuViec').classList.toggle('an', !viec || !trangThai.tk || (chiXuLyPH() && !coCV('chuyen_tien')) || kl);
-  $('nutPHsangCK').classList.toggle('an', !(trangThai.tk && chiXuLyPH() && !coCV('chuyen_tien') && coCK()));   // quản lý thuần: đường sang 💸 (chỉ xem)
+  $('menuViec').classList.toggle('an', !viec || !trangThai.tk || (chiXuLyPH() && !coCV('chuyen_tien') && !chiLuongTuan()) || kl);   // 2.14.0: quản lý có menu 📅 Lương tuần + 💬 + 💸
+  $('nutPHsangCK').classList.toggle('an', !(trangThai.tk && chiXuLyPH() && !coCV('chuyen_tien') && !chiLuongTuan() && coCK()));   // quản lý thuần: đường sang 💸 (chỉ xem)
   [].forEach.call(document.querySelectorAll('#menuViec button'), function (b) { b.classList.toggle('dang', b.getAttribute('data-viec') === viec); });
   $('kyNganO').classList.toggle('an', id !== 'mTai' || !(trangThai.dangTai && trangThai.dangTai.laKyNgan));   // ô ngày lương tuần: chỉ ở màn tải file của luồng ➕ Lương tuần
   if (kl) KieuLuoi.sauHien(id);
@@ -614,19 +621,24 @@ function coCV() {
 function vaoViec() {
   $('ai').textContent = trangThai.tk.ho_ten + ' · ' + trangThai.tk.ten_vai_tro;
   $('thanhTK').classList.remove('an');
-  var coViec = { luong: coCV('hanh_chinh', 'nhap_cong', 'xem_luong', 'ke_toan', 'quan_tri'), gio: coCV('ke_toan', 'quan_tri'), thangn: coCV('ke_toan', 'quan_tri'), so: coCV('ke_toan', 'quan_tri'),
+  var coViec = { luong: coCV('hanh_chinh', 'nhap_cong', 'xem_luong', 'ke_toan', 'quan_tri') || chiLuongTuan(), gio: coCV('ke_toan', 'quan_tri'), thangn: coCV('ke_toan', 'quan_tri'), so: coCV('ke_toan', 'quan_tri'),
                  ph: coCV('quan_ly', 'truong_nhom', 'hanh_chinh', 'nhap_cong', 'ke_toan', 'quan_tri'), ck: coCK() };
   [].forEach.call(document.querySelectorAll('#menuViec button'), function (b) { b.classList.toggle('an', !coViec[b.getAttribute('data-viec')]); });
   if (chiLuoiGoc === null) chiLuoiGoc = $('chiLuoi').innerHTML;
-  $('chiLuoi').innerHTML = coCV('ke_toan', 'quan_tri') ? chiLuoiGoc
+  [].forEach.call(document.querySelectorAll('#menuViec button'), function (b) {
+    if (b.getAttribute('data-viec') === 'luong') b.textContent = chiLuongTuan() ? '📅 Lương tuần' : '📄 Lương công nhân';
+  });
+  $('chiLuoi').innerHTML = chiLuongTuan() ? CHI_QL
+    : coCV('ke_toan', 'quan_tri') ? chiLuoiGoc
     : coCV('hanh_chinh', 'nhap_cong') ? '👉 Bấm vào <b>tên công ty</b>, chọn tháng, bấm <b>📥 Tải bảng công</b> ngay trong ô tháng đó. Kiểm xong bấm ' +
       '<b>📤 Gửi lên</b>: công nhân xem được ngay, kế toán tính lương được ngay. Sai thì tải file đã sửa rồi gửi lại.' +
       (coCV('xem_luong') ? ' Có phiếu lương thì bấm <b>👁 Xem bảng lương</b> (chỉ xem).' : '')
     : coCV('xem_luong') ? '👉 Bấm vào <b>tên công ty</b>, chọn tháng, bấm <b>👁 Xem bảng lương</b>. Anh/chị chỉ xem được, không sửa được gì.'
     : '👉 Bấm vào <b>tên công ty</b> để xem tình trạng từng tháng.';
-  if (typeof KieuLuoi !== 'undefined') KieuLuoi.ganNutKieu();
+  if (typeof KieuLuoi !== 'undefined' && !chiLuongTuan()) KieuLuoi.ganNutKieu();
+  if ($('klNutKieu')) $('klNutKieu').classList.toggle('an', chiLuongTuan());
   if (kieuLuoi()) { KieuLuoi.vao(); return; }
-  if (chiXuLyPH() || tuChuongPH()) { moPH(); return; }   // chỉ có quản lý, trưởng nhóm thì chỉ có việc này; bấm từ chuông 🔔 thì vào thẳng 💬
+  if ((chiXuLyPH() && !chiLuongTuan()) || tuChuongPH()) { moPH(); return; }   // 2.14.0: quản lý vào thẳng 📅 Lương tuần; trưởng nhóm thuần vẫn vào 💬   // chỉ có quản lý, trưởng nhóm thì chỉ có việc này; bấm từ chuông 🔔 thì vào thẳng 💬
   if (!coViec.luong && coViec.ck) { moCK(); return; }   // vé 08: chỉ có chức vụ Chuyển tiền → không gọi được lưới kế toán, vào thẳng 💸
   taiLuoi();
 }
@@ -674,6 +686,7 @@ function taiLuoi() {
 }
 /** Vẽ lưới từ trangThai.luoi đang có, không gọi máy chủ. */
 function veLuoi() {
+  if (chiLuongTuan()) { veLuoiQL(); return; }
   $('luoi').innerHTML = trangThai.luoi.cong_ty.map(function (c, i) {
     return '<div class="the ct" data-ma="' + e(c.ma_ct) + '" data-tim="' + e(DocFileLuong.chuanTenTra(c.ten + ' ' + c.ma_ct)) + '">' +
       '<button class="dau-ct" aria-expanded="false" onclick="moCT(' + i + ')"><span class="mui">▸</span><span><b>' + e(c.ten) + '</b>' +
@@ -710,8 +723,53 @@ function kyCua(c, j) { return typeof j === 'string' ? (c.ky_ngan || [])[Number(j
 /** Máy chủ trước vé 01 không gửi ky_ngan → không có nút, không có dòng (trang chạy như 2.7.1). Chỉ người tải file lương. */
 function nutKyNgan(c, i) {
   if (c.chinh_thuc) return '';                                         // 2.12.0 vé 04: nhà máy chính thức không có lương
-  if (!Array.isArray(c.ky_ngan) || !lamPhan('luong')) return '';
+  if (!Array.isArray(c.ky_ngan) || !lamLuongTuan()) return '';
   return '<button class="rong nut-qt" onclick="moKyNgan(' + i + ')">➕ Lương tuần</button>';
+}
+// ---------------- 2.14.0 — QUẢN LÝ ĐIỂM: CHỈ GỬI LƯƠNG TUẦN ----------------
+var CHI_QL = '👉 Mỗi công ty anh/chị quản lý có nút <b>📤 Tải bảng lương tuần lên</b> và nút tải lương từng tháng. Chọn file Excel kế toán gửi (bảng công + bảng lương), ' +
+  'xem lại, bấm <b>📤 Gửi lên</b>: công nhân tra là thấy phiếu ngay, người chuyển tiền thấy luôn tiền cần chuyển; lương tháng thì máy tự chốt, giờ sang hệ tuyển dụng. ' +
+  'Sai thì sửa file rồi tải lại. Kế toán đã gửi bản của mình thì bản đó là bản cuối, anh/chị không cần gửi nữa.';
+/** Chỉ có chức vụ Quản lý (có thể kèm Trưởng nhóm / Chuyển tiền), không kiêm việc lương, bảng công, xem lương → màn gọn gửi file lương. Máy chủ: laChiLuongTuan_. */
+function chiLuongTuan() { return !!trangThai.tk && coCV('quan_ly') && !coCV('hanh_chinh', 'nhap_cong', 'xem_luong', 'ke_toan', 'quan_tri'); }
+/** Ai tải được file lương tuần: kế toán, quản trị, quản lý (máy chủ kiểm lại đúng công ty quản lý). */
+function lamLuongTuan() { return coCV('ke_toan', 'quan_tri', 'quan_ly'); }
+/** Màn quản lý: mỗi công ty một thẻ mở sẵn — lương tuần (nút lớn + các đợt) và lương tháng (mỗi tháng một dòng). Không cách tính, không tính máy. Nhà máy chính thức không hiện. */
+function veLuoiQL() {
+  var ds = trangThai.luoi.cong_ty.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { return !x.c.chinh_thuc; });
+  if (!ds.length) { $('luoi').innerHTML = '<div class="bao cho">Các công ty anh/chị quản lý chưa có lương tuần (nhà máy chính thức chỉ tính giờ). Cần thêm công ty thì báo người quản trị.</div>'; return; }
+  $('luoi').innerHTML = ds.map(function (x) {
+    var c = x.c, n = Array.isArray(c.ky_ngan) ? c.ky_ngan : [];
+    return '<div class="the ct ql" data-ma="' + e(c.ma_ct) + '" data-tim="' + e(DocFileLuong.chuanTenTra(c.ten + ' ' + c.ma_ct)) + '">' +
+      '<h2 class="ql-ten">' + e(c.ten) + '</h2><p class="phu">Mã ' + e(c.ma_ct) + (c.dia_ban ? ' · ' + e(c.dia_ban) : '') + '</p>' +
+      '<button class="chinh ql-tai" onclick="moKyNgan(' + x.i + ')">📤 Tải bảng lương tuần lên</button>' +
+      (n.length ? '<h3 class="ql-h">Các đợt lương tuần (mới nhất trước)</h3>' + n.slice(0, 6).map(function (k, jn) { return dongQL(k, x.i, jn); }).join('')
+                : '<p class="phu">Chưa có đợt lương tuần nào.</p>') +
+      '<h3 class="ql-h">🗓 Lương tháng</h3>' + (c.ky || []).map(function (k, j) { return thangQL(k, x.i, j); }).join('') + '</div>';
+  }).join('') + '<div id="khongCT" class="bao cho an">Không có công ty nào khớp.</div>';
+  locCT();
+}
+/** Kế toán đã có bản lương của kỳ này (máy chủ cũ không gửi ban_ql → coi như bản quản lý, máy chủ vẫn chặn nếu cần). */
+function banKT(k) { return !!k.co_luong && k.ban_ql === false; }
+/** Dòng trạng thái chung của một kỳ (tuần / tháng) trên màn quản lý: số người, tiền, công nhân thấy chưa, ai gửi. */
+function ttQL(k) {
+  var gui = daGui(k, 'luong');
+  return '<p>' + (k.co_luong ? k.so_nguoi + ' người' + (k.tong_thuc_linh == null ? '' : ' · ' + tien(k.tong_thuc_linh) + ' đ') : 'Chưa có phiếu lương') + '</p>' +
+    (k.co_luong ? '<p>' + (gui ? '✅ Công nhân đã tra được — gửi lúc ' + e(k.cb_luong_luc) + (k.cb_luong_boi ? ' · ' + e(k.cb_luong_boi) : '')
+                              : '⏳ Chưa gửi lên — công nhân chưa thấy. Tải lại file rồi bấm 📤 Gửi lên.') + '</p>' : '') +
+    (banKT(k) ? '<p>✅ Đây là bản kế toán gửi — bản cuối, anh/chị không cần gửi nữa. Thấy sai thì báo kế toán.</p>' : '');
+}
+function dongQL(k, i, jn) {
+  return '<div class="ky-ngan"><h4>' + e(nhanKyNgan(k)) + '</h4>' + ttQL(k) +
+    (banKT(k) ? '' : '<button class="rong" onclick="moKyNgan(' + i + ',' + jn + ')">⬆ Tải lại file đợt này</button>') + '</div>';
+}
+/** Một tháng trên màn quản lý: trạng thái + đã chốt / giờ sang tuyển dụng chưa + nút tải (khoá khi kế toán đã gửi bản của mình). */
+function thangQL(k, i, j) {
+  var chot = !!k.thang_chot_luc;
+  return '<div class="ky-ngan"><h4>Tháng ' + thangNam(k.ky) + '</h4>' + (k.co_luong || k.co_file ? ttQL(k) : '<p>Chưa có file lương tháng này.</p>') +
+    (chot ? '<p>🔒 Đã chốt tháng lúc ' + e(k.thang_chot_luc) + ' — số này dùng để tính tuyển dụng.</p>' : '') +
+    (banKT(k) ? '' : '<button class="' + (k.co_luong ? '' : 'chinh ') + 'rong" onclick="moTai(' + i + ',' + j + ',\'luong\')">' +
+                     (k.co_luong ? '⬆ Tải lại lương tháng ' : '📤 Tải lương tháng ') + thangNam(k.ky) + ' lên</button>') + '</div>';
 }
 /** Một dòng lương tuần: chỉ việc của file lương — xem, tải lại, gửi lên. Không tính máy, chốt tháng, khoản trừ, giờ tuyển dụng, tải bảng công. */
 function oKyNgan(n, i, jn) {
@@ -721,7 +779,7 @@ function oKyNgan(n, i, jn) {
       : '<li class="chua">📄 Chưa có phiếu lương</li>') + '</ul>' +
     (n.co_luong ? oPhan(n, i, 'n' + jn, 'luong') : '') +
     (n.co_luong && coCV('xem_luong', 'ke_toan', 'quan_tri') ? '<button class="rong" onclick="moXem(' + i + ',' + j + ',this)">👁 Xem bảng lương</button><div class="loi-o an"></div>' : '') +
-    (lamPhan('luong') ? '<button class="rong nut-tai" onclick="moKyNgan(' + i + ',' + jn + ')">⬆ Tải lại file lương</button>' : '') + '</div>';
+    (lamLuongTuan() ? '<button class="rong nut-tai" onclick="moKyNgan(' + i + ',' + jn + ')">⬆ Tải lại file lương</button>' : '') + '</div>';
 }
 /** Các dòng lương tuần của một tháng tính lương (để ngay dưới ô tháng đó). */
 function kyNganCua(c, thang, i) {
@@ -854,6 +912,13 @@ function moNguong(ng, ds, ma) { hopNguong = { ds: ds, ma: ma || null }; $('gNguo
 function cauAn(r) {
   if (r.nguong == null || !r.an) return '';
   return ' Ngưỡng ' + String(r.nguong).replace('.', ',') + ' công: ' + (r.an.length ? '<b>' + r.an.length + ' người mới bị ẩn</b> khỏi trang công nhân (' + r.an.slice(0, 8).map(e).join(', ') + (r.an.length > 8 ? '…' : '') + ').' : 'không ai bị ẩn.');
+}
+/** 2.14.0 — câu sau khi gửi lên lương tháng: máy đã tự chốt / chốt lại chưa, giờ sang tuyển dụng chưa. Không có (lương tuần, máy chủ cũ) → ''. */
+function cauTuChot(t) {
+  if (!t) return '';
+  if (!t.ok) return ' <b>⚠ Tháng chưa tự chốt:</b> ' + e(t.loi) + ' Báo kế toán.';
+  return ' 🔒 ' + (t.chot_lai ? 'Đã chốt lại tháng theo bản mới' : 'Đã tự chốt tháng') + (t.gio && t.gio.ok ? ', giờ đã sang hệ tuyển dụng.'
+    : ' — ⚠ giờ chưa sang hệ tuyển dụng: ' + e(t.gio ? t.gio.loi : 'máy chủ chưa trả kết quả.') + ' Báo kế toán.');
 }
 /** Chức vụ nào làm phần nào (bảng chức vụ đặc tả mục 5) — máy chủ kiểm lại mọi cú. */
 var LAM_PHAN = { cong: ['hanh_chinh', 'nhap_cong', 'quan_tri'], luong: ['ke_toan', 'quan_tri'] };
@@ -2047,7 +2112,7 @@ function guiLenFile(xoaKy, dongYGio) {
           (r.bo_may ? ' Phiếu máy đã tính bị bỏ vì bảng công đổi: báo kế toán tính lại.' : '') + cauAn(r) + xoa);
     } else {
       bao('luoiBao', 'xanh', '✅ Đã gửi lên phiếu lương ' + e(dt.ten) + ' ' + nhanDt + ' lúc ' + e(r.nhap_luc) + ': ' + r.so_nguoi + ' người, ' +
-          tien(r.tong_thuc_linh) + ' đ — công nhân xem được ngay.' + (r.gio_theo_file ? ' Giờ theo file (khác bảng công hành chính đã gửi).' : '') + xoa);
+          tien(r.tong_thuc_linh) + ' đ — công nhân xem được ngay.' + (r.gio_theo_file ? ' Giờ theo file (khác bảng công hành chính đã gửi).' : '') + xoa + cauTuChot(r.tu_chot));
       $('luoiBao').innerHTML += khoiChi(r, dt.ma_ct, dt.laKyNgan ? dt.kyGui : dt.ky);   // vé 08: bảng vàng ngay dưới câu "đã gửi"
     }
     taiLuoiGiuBao($('luoiBao').innerHTML);
