@@ -81,6 +81,9 @@
     font:inherit;font-weight:600;cursor:pointer}
   .nhac{margin:10px 14px 0;padding:10px 12px;border-radius:10px;background:var(--vang-nhat);border:1px solid var(--vang-vien);
     color:#6b4e00;font-size:13px;line-height:1.55;white-space:pre-line}
+  /* 3.82 — nhắc chọn dần người ở khối 📋 (chữ ≥ 16px, có biểu tượng ⚠️ + chữ, không chỉ màu) */
+  .nhac-cho{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--vang-nhat);border:1px solid var(--vang-vien);
+    color:#6b4e00;font-size:16px;line-height:1.5}
   .tin-tuc{margin:10px 14px 0;padding:10px 12px;border-radius:10px;background:var(--lam-nhat);border:1px solid #c9dbf5;
     color:#163f7a;font-size:13px;line-height:1.55}
   .mach{padding:4px 16px 18px;font-size:12.5px;color:var(--mo);line-height:1.55}
@@ -1475,22 +1478,56 @@ function tenGoNg(s) {
 }
 /** Việc của người có tên ứng với một ô khối 🔢 (bd_np → np, dll_kp → lam, nv_lam → nv…). */
 function viecCuaBienNg(ma) { var p = String(ma).split('_'); return p[0] === 'bd' ? p[1] : (p[0] === 'dll' ? 'lam' : p[0]); }
-/** Dòng gõ ở khối 🔢 mà tên trùng người CÓ TÊN trong danh sách → [{ ma, i (thứ tự dòng có chữ), dong, ai: [người] }]. */
+/**
+ * 3.82 — dòng gõ tay có phải người tên `ten` không — CÙNG luật khopTenGoQS_ máy chủ: đúng tên theo tenGoNg, hoặc dòng BẮT ĐẦU bằng
+ * đủ họ tên rồi tới số / dấu (không phải chữ): "Lý Văn Chiến 11/7/2008 0353…(Mai A)". "Nguyễn Thị" không khớp "Nguyễn Thị Hoa".
+ */
+function khopGoNg(dong, ten) {
+  var kt = boDauNg(ten), day = boDauNg(dong);
+  if (!kt) return false;
+  return tenGoNg(dong) === kt || (day.indexOf(kt) === 0 && /^\s*([^a-z\s]|$)/.test(day.substring(kt.length)));
+}
+/**
+ * Dòng gõ ở khối 🔢 mà tên trùng người CÓ TÊN trong danh sách → [{ ma, i (thứ tự dòng có chữ), dong, ai: [người] }].
+ * 3.82 — hoặc trùng người CHƯA CHỌN ở khối 📋 (cho) / mục 🆕 Mới (moi): gõ ở khối 🔢 thì số trừ đúng mà sổ không biết người đó nghỉ →
+ * họ mãi "Đang làm", không đăng ký lại được (ca thật Sơn Cốc Đúc 18/11/2026).
+ */
 function trungKhacNg(u) {
-  var ng = u.ng, theo = {}, ra = [];
-  ng.nen.forEach(function (p) { var k = boDauNg(p.ho_ten); (theo[k] = theo[k] || []).push(p); });
+  var ng = u.ng, ra = [], tn = u.theo_nguoi, mn = moiCuaDV(u);
+  var cho = (tn.soat || []).filter(function (p) { return !TEN_TT_NG[ng.soat[p.ma_lam]]; });
+  var moi = mn.filter(function (p) { return !ng.bo_moi[p.ma_lam]; });          // kể cả người đã tích Mới: tích + gõ nghỉ = sai cả hai
   bienKhacNg(u).forEach(function (b) {
     String(ng.khac_ct[b.ma] || '').split('\n').filter(function (x) { return x.trim(); }).forEach(function (dong, i) {
-      var ai = theo[tenGoNg(dong)];
-      if (ai) ra.push({ ma: b.ma, i: i, dong: dong.trim(), ai: ai });
+      var khop = function (p) { return khopGoNg(dong, p.ho_ten); };
+      var ai = ng.nen.filter(khop);
+      if (ai.length) { ra.push({ ma: b.ma, i: i, dong: dong.trim(), ai: ai }); return; }
+      var c = cho.filter(khop), m = moi.filter(khop);
+      if (c.length || m.length) ra.push({ ma: b.ma, i: i, dong: dong.trim(), ai: [], cho: c, moi: m });
     });
   });
   return ra;
+}
+/** 3.82 — câu + nút cho dòng 🔢 trùng người chưa chọn ở khối 📋 / mục Mới. */
+function veTrungChuaChonNg(t) {
+  var v = viecCuaBienNg(t.ma), ds = t.cho.concat(t.moi), p = ds[0], oCho = t.cho.length > 0;
+  var cau = '⚠ "' + thoat(t.dong) + '" là ' + thoat(p.ho_ten) + ' — đang ở ' + (oCho ? 'khối 📋 Gợi ý tên' : 'mục 🆕 Mới') + ' bên dưới, chưa chọn. ' +
+            'Báo ở khối 🔢 thì sổ không biết người này nghỉ: họ vẫn "Đang làm" và sau này không đăng ký lại được.';
+  if (ds.length > 1) return '<div class="canh-ten">' + cau + ' Có ' + ds.length + ' người tên này — chạm đúng người ở bên dưới để chọn, rồi xoá dòng này.</div>';
+  if (oCho && maViecNg(v, 'lam')) {
+    return '<div class="canh-ten">' + cau + '<button type="button" class="nut-nho chinh nut-chuyen" data-ng-chuyen-loai="soat" data-ng-chuyen="' +
+           thoat(t.ma + '|' + t.i + '|' + p.ma_lam) + '">👉 Chọn ' + thoat(p.ho_ten) + ': hôm qua Đi làm, hôm nay ' + thoat(TEN_VIEC_NG[v]) + '</button></div>';
+  }
+  if (!oCho && v === 'nv') {
+    return '<div class="canh-ten">' + cau + '<button type="button" class="nut-nho chinh nut-chuyen" data-ng-chuyen-loai="moi" data-ng-chuyen="' +
+           thoat(t.ma + '|' + t.i + '|' + p.ma_lam) + '">👉 Báo 🚪 Nghỉ việc cho ' + thoat(p.ho_ten) + ' ở mục Mới</button></div>';
+  }
+  return '<div class="canh-ten">' + cau + ' Chạm tên người đó ở bên dưới để chọn cho đúng, rồi xoá dòng này.</div>';
 }
 function veTrungKhacNg(u) {
   var el = $('ng_khac_trung');
   if (!el) return;
   el.innerHTML = trungKhacNg(u).map(function (t) {
+    if (!t.ai.length) return veTrungChuaChonNg(t);
     var v = viecCuaBienNg(t.ma), p = t.ai[0];
     var cau = '⚠ "' + thoat(t.dong) + '" đang có tên trong danh sách bên dưới. Báo ở khối 🔢 thì máy trừ người chưa có tên, còn người có tên vẫn nằm lại.';
     if (t.ai.length > 1) return '<div class="canh-ten">' + cau + ' Có ' + t.ai.length + ' người tên này — chạm đúng người ở danh sách để chọn việc, rồi xoá dòng này.</div>';
@@ -1735,14 +1772,17 @@ function veSoatNg(u) {
   ds.forEach(function (p) { var v = ng.soat[p.ma_lam] || ''; dem[v] = (dem[v] || 0) + 1; });
   var chua = dem[''] || 0, daChon = ds.length - chua;
   var h = '<div class="khoi"><h3>📋 Gợi ý tên từ tool · ' + ds.length + ' người</h3>';
+  // 3.82 (anh chốt 10/12/2026) — NHẮC chọn dần: người chưa chọn thì sổ vẫn coi là Đang làm; ai đã nghỉ mà không được chọn ❌ thì
+  // sau này không đăng ký lại được (ca thật Sơn Cốc Đúc). Số vẫn đúng nhờ khối 🔢 — chỉ thiếu tên.
+  var nhac = chua ? '<div class="nhac-cho">⚠️ Còn <b>' + chua + ' người</b> chưa xác nhận. Chưa chọn thì sổ vẫn coi họ <b>đang làm</b> — ai đã nghỉ ' +
+    'sẽ <b>không đăng ký lại được</b>. Mỗi lần báo, chạm vài người: còn làm → "Đi làm", nghỉ rồi → "❌ Không còn làm ở đây".</div>' : '';
   if (!ng.soat_lam) {
-    return h + '<div class="ghi">Không bắt buộc — người chưa chọn vẫn được tính trong số ở khối 🔢. Rảnh thì mở ra chọn dần.' +
+    return h + nhac + '<div class="ghi">Người chưa chọn vẫn được tính trong số ở khối 🔢 — số không sai, chỉ thiếu tên.' +
       (daChon ? ' Đã chọn <b>' + daChon + '</b> người.' : '') + '</div>' +
-      '<button type="button" class="nut-nho" data-ng-soat-lam="1">▸ Mở danh sách gợi ý (' + chua + ' người chưa chọn)</button></div>';
+      '<button type="button" class="nut-nho" data-ng-soat-lam="1">▸ Mở danh sách để chọn (' + chua + ' người chưa chọn)</button></div>';
   }
-  h += '<button type="button" class="nut-nho" data-ng-soat-lam="1">▾ Thu gọn danh sách gợi ý</button>' +
-    '<div class="tin-tuc" style="margin:8px 0">👉 Không bắt buộc. Rảnh thì chọn dần, mỗi lần vài người — người chưa chọn vẫn được tính trong số ở khối 🔢. ' +
-    'Quản trị sẽ tải danh sách chuẩn lên sau.</div>' +
+  h += '<button type="button" class="nut-nho" data-ng-soat-lam="1">▾ Thu gọn danh sách gợi ý</button>' + nhac +
+    '<div class="ghi">Người chưa chọn vẫn được tính trong số ở khối 🔢. Quản trị có thể tải danh sách chuẩn lên sau.</div>' +
     '<div class="ghi">Chạm tên → chọn <b>hôm qua</b> người đó đang gì ' +
     (u.theo_nguoi.khac_nen_tay ? '' : '(tính đến báo cáo ngày ' + ngayVN(ng.nguon_ngay) + ') ') + '→ chọn <b>hôm nay</b> có gì mới.</div>' +
     '<div class="ghi"><b>Còn ' + chua + ' người chưa chọn</b>' + Object.keys(TEN_SOAT_NG).filter(function (v) { return v && dem[v]; }).map(function (v) {
@@ -1991,8 +2031,12 @@ function bamNguoi(u, e) {
   if (d.ngSoatMo) { ng.mo = ng.mo === 'soat:' + d.ngSoatMo ? '' : 'soat:' + d.ngSoatMo; veDsNguoi(u); return; }
   // 3.72 — chuyển một dòng gõ tay ở khối 🔢 sang người có tên: bỏ dòng, số −1, chọn việc cho người đó (hoàn tác được)
   if (d.ngChuyen) {
-    var pc = d.ngChuyen.split('|'), maB = pc[0], iD = Number(pc[1]), pn = nguoiNen(u, pc.slice(2).join('|')), vc = viecCuaBienNg(maB);
-    if (!pn || !maViecNg(vc, pn.tt)) return;
+    // 3.82 — loai: '' người có tên · soat người chưa chọn ở khối 📋 (chọn hôm qua Đi làm + việc hôm nay) · moi người ở mục Mới (🚪 Nghỉ việc)
+    var pc = d.ngChuyen.split('|'), maB = pc[0], iD = Number(pc[1]), maL = pc.slice(2).join('|'), vc = viecCuaBienNg(maB);
+    var loaiC = d.ngChuyenLoai || '', pn = loaiC ? null : nguoiNen(u, maL);
+    var pk = loaiC === 'soat' ? (u.theo_nguoi.soat || []).filter(function (x) { return x.ma_lam === maL; })[0]
+           : (loaiC === 'moi' ? moiCuaDV(u).filter(function (x) { return x.ma_lam === maL; })[0] : null);
+    if (loaiC === 'soat' ? (!pk || !maViecNg(vc, 'lam')) : (loaiC === 'moi' ? (!pk || vc !== 'nv') : (!pn || !maViecNg(vc, pn.tt)))) return;
     var n = -1, bo = '';
     ng.khac_ct[maB] = String(ng.khac_ct[maB] || '').split('\n').filter(function (x) {
       if (!x.trim()) return true;
@@ -2001,9 +2045,12 @@ function bamNguoi(u, e) {
       return true;
     }).join('\n');
     var soC = String(ng.khac_so[maB] || '').trim(), tru = /^\d+$/.test(soC) && Number(soC) > 0;
-    chupNg(u, pn.ho_ten + ' → ' + TEN_VIEC_NG[vc] + ' (chuyển từ khối 🔢)', { ma: maB, dong: bo, tru: tru });
+    chupNg(u, (pn || pk).ho_ten + ' → ' + (loaiC === 'moi' ? TEN_BO_MOI.nghi + ' (mục Mới)' : (loaiC === 'soat' ? 'hôm qua Đi làm, hôm nay ' : '') +
+           TEN_VIEC_NG[vc]) + ' (chuyển từ khối 🔢)', { ma: maB, dong: bo, tru: tru });
     if (tru) ng.khac_so[maB] = Number(soC) > 1 ? String(Number(soC) - 1) : '';
-    ng.viec[pn.ma_lam] = vc; delete ng.sang_ca[pn.ma_lam];
+    if (loaiC === 'soat') { ng.soat[maL] = 'lam'; apSoatNg(u); ng.viec[maL] = vc; delete ng.sang_ca[maL]; }
+    else if (loaiC === 'moi') { ng.bo_moi[maL] = 'nghi'; delete ng.moi[maL]; }
+    else { ng.viec[pn.ma_lam] = vc; delete ng.sang_ca[pn.ma_lam]; }
     veNguoi(u); return;
   }
   if (d.ngSoat !== undefined && d.ngSid) {
@@ -2244,6 +2291,12 @@ function veDuyet() {
            '<tr><td>Cuối</td><td>SL ' + soSL(d.cuoi) + '</td></tr>' +
            '<tr><td>Đang NP / KP / CV</td><td>' + d.cuoi.np + ' / ' + d.cuoi.kp + ' / ' + d.cuoi.cv + '</td></tr>' +
            '<tr><td>Phát sinh trong ngày</td><td>' + (ps.join('<br>') || 'không có') + '</td></tr></table>';
+    }
+    // 3.82 — dòng gõ tay ở khối 🔢 chắc chắn là người chưa tính (khớp tên + SĐT / ngày sinh): máy tự ghi sổ lúc chốt, nói trước ở đây
+    if (d.go_nghi && d.go_nghi.length) {
+      h += '<div class="tin-tuc">📒 Sổ lao động sẽ ghi <b>đã nghỉ</b>: ' + d.go_nghi.map(function (x) {
+        return '<b>' + thoat(x.ho_ten) + '</b> (' + thoat(String(x.viec).toLowerCase()) + (x.ca ? ', ' + thoat(x.ca) : '') + ')';
+      }).join(', ') + ' — dòng gõ tay ở khối 🔢 khớp tên và SĐT / ngày sinh. Sau này họ đăng ký lại được. Sai người thì bấm Sửa, xoá dòng đó.</div>';
     }
     d.canh_bao.forEach(function (c) {
       var da = !!(duyet.xn[d.khoa] && duyet.xn[d.khoa][c.khoa]);

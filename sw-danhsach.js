@@ -37,7 +37,8 @@
 // 3.78: quanso.html — đổi ca: ô tìm hiện người ở ca khác để tích nhận, người ca kia đã nhận khoá "Sang ca khác" — đổi BAN.
 // 3.81: danhsach.html — bấm Gửi rồi thoát: cất lượt gửi + tự hỏi lại bằng mã lượt, đối chiếu dấu với máy chủ; goi-may-chu.js giữ
 //       kết nối cú ghi (keepalive) — đổi BAN để máy đã cài bỏ bản cũ.
-var BAN = 'ds-3.81.0';
+// 3.82: quanso.html — khối 🔢 gõ tên người còn ở khối 📋 / mục Mới thì nhắc + nút chuyển một chạm (sổ biết người đó nghỉ) — đổi BAN.
+var BAN = 'ds-3.82.0';
 var TEP = ['danhsach.html', 'trangchu.html', 'phancong.html', 'quanso.html',
            'cau-hinh.js', 'goi-may-chu.js', 'goi-dau.js', 'ngoai-zalo.js', 'vanphong.js', 'vanphong.css', 'thanh-menu.js',
            'bang-chung.js',
