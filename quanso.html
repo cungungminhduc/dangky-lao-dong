@@ -1510,9 +1510,9 @@ function trungKhacNg(u) {
 /** 3.82 — câu + nút cho dòng 🔢 trùng người chưa chọn ở khối 📋 / mục Mới. */
 function veTrungChuaChonNg(t) {
   var v = viecCuaBienNg(t.ma), ds = t.cho.concat(t.moi), p = ds[0], oCho = t.cho.length > 0;
-  var cau = '⚠ "' + thoat(t.dong) + '" là ' + thoat(p.ho_ten) + ' — đang ở ' + (oCho ? 'khối 📋 Gợi ý tên' : 'mục 🆕 Mới') + ' bên dưới, chưa chọn. ' +
-            'Báo ở khối 🔢 thì sổ không biết người này nghỉ: họ vẫn "Đang làm" và sau này không đăng ký lại được.';
-  if (ds.length > 1) return '<div class="canh-ten">' + cau + ' Có ' + ds.length + ' người tên này — chạm đúng người ở bên dưới để chọn, rồi xoá dòng này.</div>';
+  var cau = '⚠ Dòng "' + thoat(t.dong) + '" là ' + thoat(p.ho_ten) + ' — người này đang ở ' + (oCho ? 'danh sách gợi ý 📋' : 'mục 🆕 Mới') +
+            ' bên dưới. Gõ ở ô 🔢 thì máy không biết người này nghỉ, sau này họ không đăng ký lại được.';
+  if (ds.length > 1) return '<div class="canh-ten">' + cau + ' Có ' + ds.length + ' người tên này — chạm đúng người ở bên dưới, rồi xoá dòng này.</div>';
   if (oCho && maViecNg(v, 'lam')) {
     return '<div class="canh-ten">' + cau + '<button type="button" class="nut-nho chinh nut-chuyen" data-ng-chuyen-loai="soat" data-ng-chuyen="' +
            thoat(t.ma + '|' + t.i + '|' + p.ma_lam) + '">👉 Chọn ' + thoat(p.ho_ten) + ': hôm qua Đi làm, hôm nay ' + thoat(TEN_VIEC_NG[v]) + '</button></div>';
@@ -1521,7 +1521,7 @@ function veTrungChuaChonNg(t) {
     return '<div class="canh-ten">' + cau + '<button type="button" class="nut-nho chinh nut-chuyen" data-ng-chuyen-loai="moi" data-ng-chuyen="' +
            thoat(t.ma + '|' + t.i + '|' + p.ma_lam) + '">👉 Báo 🚪 Nghỉ việc cho ' + thoat(p.ho_ten) + ' ở mục Mới</button></div>';
   }
-  return '<div class="canh-ten">' + cau + ' Chạm tên người đó ở bên dưới để chọn cho đúng, rồi xoá dòng này.</div>';
+  return '<div class="canh-ten">' + cau + ' Hãy chạm tên người đó ở bên dưới để chọn, rồi xoá dòng này.</div>';
 }
 function veTrungKhacNg(u) {
   var el = $('ng_khac_trung');
@@ -1529,11 +1529,11 @@ function veTrungKhacNg(u) {
   el.innerHTML = trungKhacNg(u).map(function (t) {
     if (!t.ai.length) return veTrungChuaChonNg(t);
     var v = viecCuaBienNg(t.ma), p = t.ai[0];
-    var cau = '⚠ "' + thoat(t.dong) + '" đang có tên trong danh sách bên dưới. Báo ở khối 🔢 thì máy trừ người chưa có tên, còn người có tên vẫn nằm lại.';
-    if (t.ai.length > 1) return '<div class="canh-ten">' + cau + ' Có ' + t.ai.length + ' người tên này — chạm đúng người ở danh sách để chọn việc, rồi xoá dòng này.</div>';
+    var cau = '⚠ Dòng "' + thoat(t.dong) + '" là người đã có tên trong danh sách bên dưới. Gõ ở ô 🔢 là máy trừ nhầm một người cũ khác.';
+    if (t.ai.length > 1) return '<div class="canh-ten">' + cau + ' Có ' + t.ai.length + ' người tên này — chạm đúng người ở danh sách, rồi xoá dòng này.</div>';
     if (v === 'di' || v === 'nhan' || !maViecNg(v, p.tt)) {
       return '<div class="canh-ten">' + cau + ' ' + thoat(p.ho_ten) + ' (' + thoat(String(TEN_TT_NG[p.tt] || p.tt).toLowerCase()) +
-             ') — chạm tên người đó ở danh sách để chọn việc cho đúng, rồi xoá dòng này.</div>';
+             ') — chạm tên người đó ở danh sách để chọn, rồi xoá dòng này.</div>';
     }
     return '<div class="canh-ten">' + cau + '<button type="button" class="nut-nho chinh nut-chuyen" data-ng-chuyen="' + thoat(t.ma + '|' + t.i + '|' + p.ma_lam) +
            '">👉 Báo "' + thoat(TEN_VIEC_NG[v]) + '" cho ' + thoat(p.ho_ten) + ' ở danh sách</button></div>';
@@ -1673,9 +1673,9 @@ function veKhacNg(u) {
   var ng = u.ng, tn = u.theo_nguoi;
   if (!tn.mot_phan) return '';
   var h = '<div class="khoi" id="ng_khac"><h3>🔢 Người cũ chưa có tên — báo số hôm nay</h3><div class="ghi" id="ng_khac_tom"></div>' +
-    '<div class="ghi">👉 Chỉ người CHƯA có tên trong danh sách: gõ số và tên như trước đây. Nghỉ việc, cắt giảm, nghỉ ngang: ghi tên ' +
-    'từng người, mỗi dòng một tên. Người đã có tên thì chạm tên người đó ở danh sách, đừng gõ ở đây. Người mới vào làm đã có sẵn ở mục ' +
-    '"🆕 Mới vào làm" phía dưới. Nạp danh sách đối chiếu xong thì phần này tự hết.</div><div id="ng_khac_trung"></div>';
+    '<div class="ghi">👉 Ô này CHỈ dành cho người cũ CHƯA có tên ở bên dưới. Ai nghỉ thì ghi tên, mỗi dòng một người.<br>' +
+    '• Người có tên trong danh sách, ở 📋 hoặc ở mục 🆕 Mới → chạm tên người đó ở bên dưới, đừng gõ ở đây.<br>' +
+    '• Người đã nghỉ từ hôm trước → đừng gõ lại.</div><div id="ng_khac_trung"></div>';
   if (tn.kieu === 'soat' && tn.khac_nen_tay) {
     h += '<div class="ghi"><b>Đơn vị chưa từng báo — nhập tổng quân số đầu ngày một lần</b> (gồm cả người ở khối 📋). Phải khớp ' +
          'T + NP + KP + CV = Q.</div><div class="bon-so">' + ['t', 'q', 'np', 'kp', 'cv'].map(function (k) {
@@ -1774,7 +1774,7 @@ function veSoatNg(u) {
   var h = '<div class="khoi"><h3>📋 Gợi ý tên từ tool · ' + ds.length + ' người</h3>';
   // 3.82 (anh chốt 10/12/2026) — NHẮC chọn dần: người chưa chọn thì sổ vẫn coi là Đang làm; ai đã nghỉ mà không được chọn ❌ thì
   // sau này không đăng ký lại được (ca thật Sơn Cốc Đúc). Số vẫn đúng nhờ khối 🔢 — chỉ thiếu tên.
-  var nhac = chua ? '<div class="nhac-cho">⚠️ Còn <b>' + chua + ' người</b> chưa xác nhận. Chưa chọn thì sổ vẫn coi họ <b>đang làm</b> — ai đã nghỉ ' +
+  var nhac = chua ? '<div class="nhac-cho">⚠️ Còn <b>' + chua + ' người</b> chưa xác nhận. Chưa chọn thì máy vẫn coi họ <b>đang làm</b> — ai đã nghỉ ' +
     'sẽ <b>không đăng ký lại được</b>. Mỗi lần báo, chạm vài người: còn làm → "Đi làm", nghỉ rồi → "❌ Không còn làm ở đây".</div>' : '';
   if (!ng.soat_lam) {
     return h + nhac + '<div class="ghi">Người chưa chọn vẫn được tính trong số ở khối 🔢 — số không sai, chỉ thiếu tên.' +
@@ -2296,7 +2296,7 @@ function veDuyet() {
     if (d.go_nghi && d.go_nghi.length) {
       h += '<div class="tin-tuc">📒 Sổ lao động sẽ ghi <b>đã nghỉ</b>: ' + d.go_nghi.map(function (x) {
         return '<b>' + thoat(x.ho_ten) + '</b> (' + thoat(String(x.viec).toLowerCase()) + (x.ca ? ', ' + thoat(x.ca) : '') + ')';
-      }).join(', ') + ' — dòng gõ tay ở khối 🔢 khớp tên và SĐT / ngày sinh. Sau này họ đăng ký lại được. Sai người thì bấm Sửa, xoá dòng đó.</div>';
+      }).join(', ') + ' — vì dòng gõ ở ô 🔢 có đúng tên và SĐT / ngày sinh của họ. Sai người thì bấm Sửa, xoá dòng đó.</div>';
     }
     d.canh_bao.forEach(function (c) {
       var da = !!(duyet.xn[d.khoa] && duyet.xn[d.khoa][c.khoa]);
@@ -2321,9 +2321,9 @@ function capNhatNutGui() {
   $('nut_gui').disabled = !duoc;
   $('nut_gui').textContent = 'Gửi tất cả (' + kq.don_vi.length + ' tin)';
   $('dy_tt').textContent = !kq.nhom_nhan.ok ? 'Chưa khai nhóm nhận — chưa gửi được.'
-    : xd ? xd + ' đơn vị vừa được người khác chốt — bấm "Tải bản mới của đơn vị này".'
-    : hong ? hong + ' đơn vị còn lỗi — bấm "Sửa".'
-    : conCanh ? 'Còn ' + conCanh + ' cảnh báo chưa xác nhận.'
+    : xd ? xd + ' ca vừa có người khác gửi — bấm "Tải bản mới của đơn vị này".'
+    : hong ? hong + ' ca còn chỗ sai (ô đỏ) — bấm "Sửa" để chữa.'
+    : conCanh ? 'Còn ' + conCanh + ' ô vàng chưa tích — đọc rồi tích "Đã xem, vẫn gửi".'
     : 'Sẵn sàng gửi.';
 }
 
