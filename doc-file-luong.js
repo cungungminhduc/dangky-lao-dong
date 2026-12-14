@@ -468,6 +468,24 @@
       var sttO = o(bl, b, bBL.stt), sttSo = so(sttO);
       if (!trong(sttO)) luong.stt = sttSo !== null && !isNaN(sttSo) ? Math.round(sttSo) : String(sttO).trim().substring(0, 12);
       if (dongLoiTien) continue;
+      // 2.15.0 (ADR 0007, anh chọn B1): giờ trên phiếu phải bằng tổng giờ ca đó ở trang Chấm công — lệch thì chặn, chỉ đúng ô cần sửa.
+      // Phiếu lấy giờ ở trang Bảng lương, bảng công lấy ở trang Chấm công: hai trang khác nhau là công nhân thấy hai số giờ khác nhau.
+      var gioLech = false;
+      bBL.ca.forEach(function (p, iCa) {
+        var gBL = luong.luong[iCa].gio || 0, coCa = false, gCC = 0;
+        nCC.ca.forEach(function (x) {
+          if (x.ma !== p.ma) return;
+          coCa = true;
+          gCC += x.tong != null ? x.tong : x.gio.reduce(function (t, v) { return t + (typeof v === 'number' ? v : 0); }, 0);
+        });
+        if (!coCa && !gBL) return;
+        if (Math.abs(gBL - gCC) < 0.011) return;
+        var chuGio = function (v) { return String(tron(v, 2)).replace('.', ','); };
+        chan(tBL, tenO(b, p.cot_gio), nCC.ten_hien + ': ca ' + p.ma + ' bảng lương ghi ' + chuGio(gBL) + ' giờ, trang chấm công cộng được ' + chuGio(gCC) + ' giờ.',
+             'Sửa cho hai trang bằng nhau (thường là công thức cột giờ ở bảng lương sót ngày), Lưu Excel rồi chọn file lần nữa.');
+        gioLech = true;
+      });
+      if (gioLech) continue;
       tongThucLinh += luong.thuc_linh;
       nCC.luong = luong;
       nCC.dong_luong = b;

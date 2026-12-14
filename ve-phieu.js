@@ -45,6 +45,9 @@
       (l.stt != null && l.stt !== '' ? '<div class="ph-stt" style="margin:8px 0;padding:6px 10px;border:2px solid currentColor;border-radius:8px;' +
         'display:inline-block;font-size:1.15rem">Số thứ tự: <b style="font-size:1.45rem">' + e(l.stt) + '</b></div>' : '') +
       '<div class="ph-ten">Họ và tên: <b>' + e(n.ten_hien) + '</b></div>' +
+      // 2.15.0 (ADR 0007, anh chọn A1): bảng công gửi lại sau phiếu lương, giờ người này đổi → giữ phiếu cũ nhưng nói rõ đang chờ tính lại
+      (l.cho_tinh_lai ? '<div class="ph-cho" role="status" style="margin:8px 0;padding:10px 12px;border:2px dashed #b45309;border-radius:8px;background:#fffbeb;color:#78350f;font-size:1rem">' +
+        '⏳ <b>Bảng công của anh/chị vừa được sửa.</b> Phiếu lương dưới đây vẫn tính theo giờ cũ — đang chờ kế toán tính lại. Số mới sẽ hiện ở đây khi kế toán gửi.</div>' : '') +
       (n.ten_nha_may && n.ten_nha_may.toLowerCase() !== String(n.ten_hien).toLowerCase()
         ? '<div class="ph-phu">Hồ sơ nhà máy: ' + e(n.ten_nha_may) + '</div>' : '') +
       '<table class="bang"><thead><tr><th>STT</th><th>Cơ cấu lương</th><th>Số giờ</th><th>Số tiền (đ)</th></tr></thead><tbody>' +

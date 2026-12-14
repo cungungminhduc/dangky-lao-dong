@@ -352,7 +352,7 @@ var KieuLuoi = (function () {
   // ================== CÁC TRANG ==================
   /**
    * 2.4.0 vé 05 — ô "✅ Việc của bạn" của Việc tháng: nút việc kế theo chức vụ, bấm ngay trên dòng. `i` = số dòng đang hiện (như nút 📂 Mở).
-   * Kế toán / quản trị: ✅ Chốt tháng khi đủ · 🔒 Đã chốt + 🔓 Mở · chưa đủ thì chữ xám nói thiếu gì. Hành chính: 📥 Tải bảng công khi tháng chưa có.
+   * Kế toán / quản trị: ✅ Chốt tháng khi đủ · 🔒 Đã chốt + 🔓 Mở · chưa đủ thì chữ xám nói thiếu gì. Hành chính: 📤 Tải file tháng khi tháng chưa có.
    */
   function veViecBan(r, i) {
     if (r._ngan) return '';                                           // vé 02: dòng lương tuần không có việc chốt tháng / tải bảng công
@@ -360,7 +360,7 @@ var KieuLuoi = (function () {
     var k = r._k, h = '', thieu = k.co_file && !k.thang_chot_luc && lamPhanK(k, 'luong') ? thieuChot(k) : '';
     if (lamPhanK(k, 'luong') && k.thang_chot_luc) h = '<span class="da-chot">🔒 Đã chốt</span><button type="button" class="nut-mo" data-kl="mo_chot" data-v="' + i + '" title="Mở khoá tháng (ghi lý do)">🔓 Mở</button>';
     else if (r._duChot) h = '<button type="button" class="nut-chot" data-kl="chot" data-v="' + i + '" title="Khoá số tháng này, không ai sửa được nữa (muốn sửa phải 🔓 mở khoá, ghi lý do)">✅ Chốt tháng</button>';
-    else if (lamPhan('cong') && !k.co_file && !k.thang_chot_luc) h = '<button type="button" class="nut-tai" data-kl="tai_cong" data-v="' + i + '">📥 Tải bảng công</button>';
+    else if (lamPhan('cong') && !k.co_file && !k.thang_chot_luc) h = '<button type="button" class="nut-tai" data-kl="tai_cong" data-v="' + i + '">📤 Tải file tháng</button>';
     else if (thieu) h = '<span class="thieu" title="' + e(thieu) + '">' + e(thieu) + '</span>';
     // 20/11 (Dương): ➕ Lương tuần bấm thẳng trên dòng tháng, không phải mở ngăn — cùng luật nutKyNgan của noibo.html (máy chủ có ky_ngan + người tải file lương)
     var ct = congTy()[r._i];
@@ -371,7 +371,7 @@ var KieuLuoi = (function () {
   function chuViecBan(k) {
     if (lamPhanK(k, 'luong') && k.thang_chot_luc) return '🔒 Đã chốt';
     if (lamPhanK(k, 'luong') && k.co_luong && !thieuChot(k)) return '✅ Chốt tháng';
-    if (lamPhan('cong') && !k.co_file && !k.thang_chot_luc) return '📥 Tải bảng công';
+    if (lamPhan('cong') && !k.co_file && !k.thang_chot_luc) return '📤 Tải file tháng';
     return lamPhanK(k, 'luong') && k.co_file && !k.thang_chot_luc ? thieuChot(k) : '';
   }
   /**
@@ -406,14 +406,14 @@ var KieuLuoi = (function () {
   TRANG.viec = {
     ten: '📋 Việc tháng', mau: MAU.luc, ben: ['tg', 'o', 'tt'], bang: 3, ten_tep: 'Viec thang',
     quyen: ['hanh_chinh', 'nhap_cong', 'xem_luong', 'ke_toan', 'quan_tri'],
-    chi: '👉 Mỗi công ty × tháng một dòng. Cột <b>✅ Việc của bạn</b> có nút làm ngay trên dòng (✅ Chốt tháng, 📥 Tải bảng công, ➕ Lương tuần); việc khác bấm <b>📂 Mở</b>. Cột <b>Việc kế tiếp</b> nói việc cần làm.',
+    chi: '👉 Mỗi công ty × tháng một dòng. Cột <b>✅ Việc của bạn</b> có nút làm ngay trên dòng (✅ Chốt tháng, 📤 Tải file tháng, ➕ Lương tuần); việc khác bấm <b>📂 Mở</b>. Cột <b>Việc kế tiếp</b> nói việc cần làm.',
     rong: 'Tài khoản chưa được giao công ty nào, hoặc chưa chọn tháng. Báo người quản trị nếu thiếu công ty.',
     cot: function () {
       var x2 = MAU.xam2, mot = cacThang().length <= 1;
       return cotThang(mot).concat([
         C('ten_ct', 'Công ty', 240, { mau: MAU.duong, dam: 1 }),
         // 2.4.0 vé 05: việc kế của người đang xem, bấm ngay trên dòng (không phải 📂 Mở từng công ty)
-        C('viec_ban', '✅ Việc của bạn', 290, { mau: MAU.luc, ve: veViecBan, ct: 'Kế toán: ✅ Chốt tháng khi dòng đã đủ. Hành chính: 📥 Tải bảng công khi tháng chưa có.' }),
+        C('viec_ban', '✅ Việc của bạn', 290, { mau: MAU.luc, ve: veViecBan, ct: 'Kế toán: ✅ Chốt tháng khi dòng đã đủ. Hành chính: 📤 Tải file tháng khi tháng chưa có.' }),
         C('_mo', 'Mở', 70, { mau: MAU.duong, ve: function (r, i) { return '<button type="button" class="mo-viec" data-mo="' + i + '">📂 Mở</button>'; }, chep: false }),
         C('viec', 'Việc kế tiếp', 330, { mau: MAU.vang2, ct: 'Câu này đổi theo chức vụ đang đăng nhập.' }), C('ma_ct', 'Mã', 86, { mau: MAU.duong, giua: 1 }), C('dia', 'Địa bàn', 90, { mau: MAU.duong, giua: 1 }),
         C('cong_tt', ['🗓 Bảng công', 'Tình trạng'], 150, { mau: x2 }), C('cong_n', ['🗓 Bảng công', 'Số người'], 56, { mau: x2, kieu: 'dem', tong: 1 }), C('cong_cb', ['🗓 Bảng công', 'Công nhân xem'], 118, { mau: x2, giua: 1 }),
@@ -1584,7 +1584,7 @@ var KieuLuoi = (function () {
         if (!rv) break;
         if (x === 'chot') hoiChotDong(rv._i, rv._j);
         else if (x === 'mo_chot') moChotThang(rv._i, rv._j, c);
-        else moTai(rv._i, rv._j, 'cong');
+        else moTai(rv._i, rv._j, 'tu_nhan');                           // 2.15.0: một chỗ tải — máy tự nhận file có gì
         break;
       case 'sua_gio':
         var xs = choSuaGio();
