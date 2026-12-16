@@ -1808,6 +1808,9 @@ function moXem(i, j, nut) {
     $('taiTieuDe').textContent = '👁 ' + c.ten + ' — ' + (ngan ? 'Kỳ ' + tenKyBatKy(k.ky) : 'Tháng ' + thangNam(k.ky));
     $('nhanNguoi').textContent = 'Xem phiếu từng người (bấm tên)';
     $('taiChi').classList.add('an'); $('taiNut').classList.add('an'); $('nutLuu').classList.add('an');
+    // 2.17.1: dọn hết dấu vết file vừa chọn trước đó (lưới xem trước, khung so người tuyển, nút Tải Excel) — không thì hiện nhầm số công ty khác
+    if (kieuLuoi()) KieuLuoi.xoaTai();
+    $('nutXuatMay').classList.add('an'); $('tuyenBao').innerHTML = ''; trangThai.kiemTuyen = null; trangThai.doiTuyen = [];
     bao('taiBao', kq.canh_bao ? 'do' : 'xanh', kq.canh_bao ? e(kq.canh_bao) : '👉 Bấm tên một người để xem phiếu. Màn này chỉ để xem, không sửa được gì. ' + (kq.nguon_luong === 'may' ? 'Số máy tính lúc ' : 'Bản tải lúc ') + e(kq.nhap_luc) + '.');
     var tong = kq.nguoi.reduce(function (t, n) { return t + n.luong.thuc_linh; }, 0);
     $('tom').innerHTML = '<div>Số người<b>' + kq.nguoi.length + '</b></div><div>Tổng thực lĩnh<b>' + tien(tong) + ' đ</b></div>';
@@ -1815,6 +1818,7 @@ function moXem(i, j, nut) {
     veDanhSach('');
     $('xemTruoc').classList.remove('an');
     hien('mTai');
+    if (kieuLuoi()) KieuLuoi.xemDaLuu(kq.nguoi, trangThai.dangTai, daGui(k, 'luong'), (k.cb_luong_phien || 0) > 0);
   });
 }
 /** Giống GIU_KY ở Code.gs. Lệch thì máy chủ vẫn hỏi lại (SE_XOA_KY), không xoá gì khi chưa ai đồng ý. */

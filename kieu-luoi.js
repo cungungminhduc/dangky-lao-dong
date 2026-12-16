@@ -17,7 +17,7 @@ var KieuLuoi = (function () {
   var PC_KHOA = ['cc', 'xang', 'nha', 'tham_nien', 'an'];
   var PC_TEN = ['Thưởng chuyên cần', 'Hỗ trợ xăng xe, đi lại', 'Hỗ trợ nhà ở (Hỗ trợ đời sống)', 'Hỗ trợ khác: Thâm niên, Hỗ trợ môi trường', 'Ăn ca'];
 
-  function tenKy(ky) { return ky.substring(5) + '/' + ky.substring(0, 4); }
+  function tenKy(ky) { return ky.indexOf('~') > 0 ? tenKyBatKy(ky) : ky.substring(5) + '/' + ky.substring(0, 4); }
   function C(k, tieu, w, o) { o = o || {}; o.k = k; o.tieu = [].concat(tieu); o.w = w; return o; }
   function maTheoTen() {
     var ra = {}, t = DocFileLuong.TEN_PHIEU_CA;
@@ -1385,6 +1385,19 @@ var KieuLuoi = (function () {
     TAI.tab = tabs[0].k;
     hienTai('⚠ <b>Chưa gửi.</b> Đây là file vừa chọn, công nhân chưa thấy gì. Đúng rồi thì bấm <b>📤 Gửi lên</b> ở trên, sai thì sửa file rồi bấm <b>📂 Chọn file</b> lại. Bấm tên để xem phiếu một người.');
   }
+  /** 2.17.1 — 👁 Xem bảng lương TUẦN đã lưu (chỉ xem): cùng khuôn lưới với xem trước file, hai trang 💵 + 🗓. Không có giờ công thì không có trang 🗓. */
+  function xemDaLuu(nguoi, dt, daGui, coBanTruoc) {
+    var vt = { ky: dt.ky, ma_ct: dt.ma_ct, ten_ct: dt.ten, dia: '', nguon: '', tinh_trang: daGui ? '✅ Đã gửi lên' : '📝 Chưa gửi lên' }, cong = [], ln = [];
+    nguoi.forEach(function (n, i) {
+      dongCongNguoi(n, vt, i + 1).forEach(function (r) { cong.push(r); });
+      var l = dongLuongNguoi(n, vt, i + 1);
+      if (l) ln.push(l);
+    });
+    TAI = { bang: { luong: { cot: cotLuong(ln, true), dong: ln, bang: 3 } }, tabs: [{ k: 'luong', ten: '💵 Bảng lương' }], tab: 'luong' };
+    if (cong.length) { TAI.bang.cong = { cot: cotCong(cong, true), dong: cong, bang: 4 }; TAI.tabs.push({ k: 'cong', ten: '🗓 Bảng công' }); }
+    hienTai(daGui ? '✅ <b>Đã gửi lên.</b> Công nhân đang xem đúng bản này.'
+      : '⚠ <b>Chưa gửi lên.</b> ' + (coBanTruoc ? 'Công nhân vẫn đang xem bản gửi lần trước.' : 'Công nhân chưa thấy bản này.'));
+  }
   /** 👁 Xem bảng máy tính: lưới đủ cột, bấm tên xem từng khoản. */
   function xemBangMay(ds) {
     var ma = {}, x = MAU.xanhdam;
@@ -1484,7 +1497,7 @@ var KieuLuoi = (function () {
   }
   function moNguoi(r) {
     var n = r._n, vt = r._vt, h = '';
-    h += '<p class="kl-ghi" style="margin-top:0">' + e(vt.ten_ct) + ' · Tháng ' + tenKy(vt.ky) + (n.cccd_nha_may ? ' · CCCD ' + e(n.cccd_nha_may) : '') + (n.ngay_vao ? ' · vào ' + L.ngayVN(n.ngay_vao) : '') + (n.nguoi_tuyen ? ' · người tuyển ' + e(n.nguoi_tuyen) : '') + '</p>';
+    h += '<p class="kl-ghi" style="margin-top:0">' + e(vt.ten_ct) + (vt.ky.indexOf('~') > 0 ? ' · Lương tuần ' : ' · Tháng ') + tenKy(vt.ky) + (n.cccd_nha_may ? ' · CCCD ' + e(n.cccd_nha_may) : '') + (n.ngay_vao ? ' · vào ' + L.ngayVN(n.ngay_vao) : '') + (n.nguoi_tuyen ? ' · người tuyển ' + e(n.nguoi_tuyen) : '') + '</p>';
     if (n.luong && coTien()) {
       h += VePhieu.phieuLuong(n, { cong_ty: vt.ten_ct, ky: vt.ky });
       if (n.ky_nhan === 'KTT') h += '<p class="viec-ke">⚠ Người này có chữ KTT: trang công nhân không hiện bảng công và phiếu lương.</p>';
@@ -1728,7 +1741,7 @@ var KieuLuoi = (function () {
   return {
     dangBat: dangBat, vao: vao, luoiMoi: luoiMoi, sauHien: sauHien, dangXuat: dangXuat, xemLuong: xemLuong, ganNutKieu: ganNutKieu,
     moTrang: moTrang,   // 2.11.0: câu báo chốt / lưới → mở trang ⏱ Giờ tuyển dụng (khung đối chiếu người tuyển)
-    xoaTai: xoaTai, xemTruocFile: xemTruocFile, xemLoiFile: xemLoiFile, xemBangMay: xemBangMay, soMay: soMay, moQuyTac: moQuyTac, thangNMoi: thangNMoi, gioMoi: gioMoi, vePH: vePHLuoi, hoiRoi: hoiRoi,
+    xoaTai: xoaTai, xemTruocFile: xemTruocFile, xemDaLuu: xemDaLuu, xemLoiFile: xemLoiFile, xemBangMay: xemBangMay, soMay: soMay, moQuyTac: moQuyTac, thangNMoi: thangNMoi, gioMoi: gioMoi, vePH: vePHLuoi, hoiRoi: hoiRoi,
     xongSuaGio: xongSuaGio, veCK: veCKLuoi, moNgan: moNgan,
     thuan: { dongCongNguoi: dongCongNguoi, dongCongGop: dongCongGop, dongLuongNguoi: dongLuongNguoi, nguoiTuSo: nguoiTuSo, maCaCo: maCaCo, ngayCo: ngayCo, cotCong: cotCong, cotLuong: cotLuong, laMoi: laMoi, chuTuHtml: chuTuHtml, thuCua: thuCua,
              dongKyNgan: dongKyNgan, thangKyNganLe: thangKyNganLe, dongTru: dongTru, dongSoNguoi: dongSoNguoi, dongQT: dongQT, boTuDong: boTuDong, diaChi: diaChi, dongCK: dongCK }
