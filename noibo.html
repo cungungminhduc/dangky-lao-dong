@@ -60,6 +60,7 @@
   .ct.ql .ql-ten { font-size: 1.2rem; margin: 0; }
   .ct.ql .phu { color: var(--mo); font-size: 1rem; margin: 4px 0 0; }
   .ct.ql .ql-tai { width: 100%; min-height: 56px; font-size: 1.1rem; margin: 14px 0 6px; }
+  .ct.ql .ql-chuyen { min-height: 56px; font-size: 1.1rem; margin: 8px 0 0; }
   .ct.ql .ql-h { font-size: 1rem; margin: 14px 0 6px; }
   .ct.ql .ky-ngan p { font-size: 1rem; margin: 4px 0; }
   .dau-ct .phu, .dau-ct .tom-ct { display: block; color: var(--mo); font-size: 1rem; margin-top: 2px; }
@@ -238,6 +239,8 @@
   .the-ck label.tich input { width: 24px; height: 24px; flex: none; }
   .qr-ck { border: 2px solid var(--chinh); border-radius: 10px; padding: 12px; margin-top: 10px; background: #fff; }
   .qr-ck .anh-qr { max-width: 280px; margin: 0 auto 10px; }
+  .qr-ck .luu-qr { width: 100%; min-height: 56px; }
+  .qr-ck .luu-qr + .ai { margin: 8px 0 12px; }
   .qr-ck .anh-qr svg { width: 100%; height: auto; display: block; }
   .qr-ck dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; }
   .xn-chu { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 8px 0; }
@@ -383,7 +386,7 @@
   <section id="mCK" class="an">
     <div class="the" id="ckDau">
       <h2 style="font-size:1.1rem">💸 Chuyển lương</h2>
-      <div class="chi" style="margin-top:10px">👉 Chọn công ty và tháng, bấm <b>Nhận chuyển khoản</b> từng người. Máy để riêng khoản này cho anh/chị rồi mới hiện QR — chuyển trên app ngân hàng xong thì bấm <b>✅ Đã chuyển</b>.</div>
+      <div class="chi" style="margin-top:10px">👉 Chọn công ty và tháng, bấm <b>Hiện mã QR để chuyển</b> từng người. Máy để riêng khoản này cho anh/chị rồi mới hiện QR — chuyển trên app ngân hàng xong thì bấm <b>✅ Đã chuyển</b>.</div>
       <label for="ckChon">Công ty và tháng</label>
       <select id="ckChon"></select>
       <div id="ckBao"></div>
@@ -551,7 +554,7 @@ function hien(id) {
   var viec = { mLuoi: 'luong', mTai: 'luong', mNhieu: 'luong', mQT: 'luong', mGio: 'gio', mPH: 'ph', mThangN: 'thangn', mSo: 'so', mCK: 'ck' }[id];
   // vé 08: quản lý / trưởng nhóm thuần vẫn không có menu (vào thẳng 💬); có thêm chức vụ Chuyển tiền thì có menu 💬 + 💸
   $('menuViec').classList.toggle('an', !viec || !trangThai.tk || (chiXuLyPH() && !coCV('chuyen_tien') && !chiLuongTuan()) || kl);   // 2.14.0: quản lý có menu 📅 Lương tuần + 💬 + 💸
-  $('nutPHsangCK').classList.toggle('an', !(trangThai.tk && chiXuLyPH() && !coCV('chuyen_tien') && !chiLuongTuan() && coCK()));   // quản lý thuần: đường sang 💸 (chỉ xem)
+  $('nutPHsangCK').classList.toggle('an', !(trangThai.tk && chiXuLyPH() && !coCV('chuyen_tien') && !chiLuongTuan() && coCK()));   // quản lý thuần: đường sang 💸
   [].forEach.call(document.querySelectorAll('#menuViec button'), function (b) { b.classList.toggle('dang', b.getAttribute('data-viec') === viec); });
   $('kyNganO').classList.toggle('an', id !== 'mTai' || !(trangThai.dangTai && trangThai.dangTai.laKyNgan));   // ô ngày lương tuần: chỉ ở màn tải file của luồng ➕ Lương tuần
   if (kl) KieuLuoi.sauHien(id);
@@ -785,6 +788,8 @@ function veLuoiQL() {
     return '<div class="the ct ql" data-ma="' + e(c.ma_ct) + '" data-tim="' + e(DocFileLuong.chuanTenTra(c.ten + ' ' + c.ma_ct)) + '">' +
       '<h2 class="ql-ten">' + e(c.ten) + '</h2><p class="phu">Mã ' + e(c.ma_ct) + (c.dia_ban ? ' · ' + e(c.dia_ban) : '') + '</p>' +
       '<button class="chinh ql-tai" onclick="moKyNgan(' + x.i + ')">📤 Tải bảng lương tuần lên</button>' +
+      '<button class="rong ql-chuyen" data-ma="' + e(c.ma_ct) + '" onclick="moCKct(this)">💸 Chuyển lương cho công nhân</button>' +
+      '<p class="phu">Xem số tài khoản, mã QR của từng người để chuyển tiền.</p>' +
       (n.length ? '<h3 class="ql-h">Các đợt lương tuần (mới nhất trước)</h3>' + n.slice(0, 6).map(function (k, jn) { return dongQL(k, x.i, jn); }).join('')
                 : '<p class="phu">Chưa có đợt lương tuần nào.</p>') +
       '<h3 class="ql-h">🗓 Lương tháng</h3>' + (c.ky || []).map(function (k, j) { return thangQL(k, x.i, j); }).join('') + '</div>';
@@ -3049,9 +3054,12 @@ function khopTimCK(r) {
 }
 function timCK(ma) { return ck.kq ? ck.kq.dong.filter(function (r) { return r.ma_chi === ma; })[0] : null; }
 
+/** 2.20.0 — nút 💸 trên thẻ công ty của quản lý: mở thẳng tiền cần chuyển của công ty đó (đợt mới nhất). */
+function moCKct(nut) { ck = ckMoi(); ck.ma_ct = nut.getAttribute('data-ma'); moCK(); }
 function moCK() {
   dongDC();
   if (!kieuLuoi()) hien('mCK');
+  $('nutDC').classList.toggle('an', !coCV('chuyen_tien', 'ke_toan', 'quan_tri'));   // quản lý thuần không được xem đối chiếu tháng (máy chủ từ chối) → không bày nút
   bao('ckBao', 'cho', '⏳ Đang lấy danh sách công ty và tháng…');
   goi({ hanh_dong: 'ct_ds', phien: trangThai.phien }).then(function (kq) {
     if (!kq.ok) { ck.chon = null; bao('ckBao', 'do', e(kq.loi) + ' <button onclick="moCK()">🔄 Thử lại</button>'); veCK(); return; }
@@ -3064,7 +3072,12 @@ function moCK() {
       }).join('') + '</optgroup>';
     }).join('') : '';
     if (!co.length) { bao('ckBao', 'cho', 'Chưa có tiền cần chuyển nào ở công ty anh/chị phụ trách — kế toán 📤 Gửi lên phiếu lương thì tiền cần chuyển tự có.'); ck.kq = null; veCK(); return; }
-    var giu = co.indexOf(ck.ma_ct + '|' + ck.ky) >= 0 ? ck.ma_ct + '|' + ck.ky : co[0];
+    var muon = ck.ma_ct, cungCT = co.filter(function (x) { return x.split('|')[0] === muon; });
+    if (muon && !ck.ky && !cungCT.length) {                             // từ thẻ công ty chưa có tiền cần chuyển: nói rõ, không tự mở công ty khác
+      ck.ma_ct = ''; ck.kq = null; $('ckChon').innerHTML = '<option value="">— Chọn công ty và tháng —</option>' + $('ckChon').innerHTML; $('ckChon').value = '';
+      bao('ckBao', 'cho', 'Công ty <b>' + e(muon) + '</b> chưa có tiền cần chuyển. Bảng lương được 📤 Gửi lên thì danh sách tự có.'); veCK(); return;
+    }
+    var giu = co.indexOf(ck.ma_ct + '|' + ck.ky) >= 0 ? ck.ma_ct + '|' + ck.ky : cungCT[0] || co[0];
     $('ckChon').value = giu;
     chonCK(giu);
   });
@@ -3121,7 +3134,7 @@ function theCK(r) {
   if (r.tt === 'chua' && r.khong_con) h += '<div class="tt-dong">⛔ Không chuyển — người này không còn trong phiếu lương. Hỏi kế toán.</div>';
   else if (r.tt === 'chua') {
     h += '<div class="tt-dong">⏳ Chưa chuyển</div>';
-    if (lam) h += '<div class="nhom-nut"><button class="chinh"' + tat + ' data-ma="' + ma + '" onclick="nhanCK(this)">' + (dang ? '⏳ Đang nhận khoản… (vài giây)' : '💸 Nhận chuyển khoản') + '</button></div>';
+    if (lam) h += '<div class="nhom-nut"><button class="chinh"' + tat + ' data-ma="' + ma + '" onclick="nhanCK(this)">' + (dang ? '⏳ Đang nhận khoản… (vài giây)' : '💸 Hiện mã QR để chuyển') + '</button></div>';
   } else if (r.tt === 'thieu_tk') h += '<div class="tt-dong">🏦 Công nhân chưa gửi số tài khoản</div>';
   else if (r.tt === 'dang' && r.cua_toi) {
     h += '<div class="tt-dong cua-toi">💸 Đang chuyển — của bạn (nhận lúc ' + e(gioCK(r.giu_luc)) + ')</div>';
@@ -3143,7 +3156,7 @@ function theCK(r) {
 }
 /** Khối QR: ngân hàng, số đầy đủ dạng chữ + 📋 Chép, tên chủ, số tiền, nội dung + 📋 Chép. Vẽ bằng thư viện trong máy; thiếu thư viện / thiếu BIN thì chỉ còn chữ. */
 function khoiQR(r, q) {
-  var ma = e(r.ma_chi), anh = '';
+  var ma = e(r.ma_chi), anh = '', coAnh = false;
   try {
     if (typeof VietQR === 'undefined') throw new Error('Không tải được tệp vietqr-luong.js');
     if (typeof qrcode !== 'function') throw new Error('Không tải được thư viện vẽ QR (mất mạng?)');
@@ -3151,10 +3164,13 @@ function khoiQR(r, q) {
     var chuoi = VietQR.dung({ bin: q.ma_bin, so_tk: q.so_tk, tien: q.so_tien, noi_dung: q.noi_dung });
     var v = qrcode(0, 'M'); v.addData(chuoi); v.make();
     anh = '<div class="anh-qr" role="img" aria-label="Mã QR chuyển khoản">' + v.createSvgTag(5, 4) + '</div>';
+    coAnh = true;
   } catch (x) {
     anh = '<div class="bao cho">⚠ Không vẽ được QR (' + e(x.message || String(x)) + ') — chuyển tay theo đúng các dòng dưới.</div>';
   }
   if (q.ma_an) anh = '<div class="canh-ck">⚠ Tài khoản dạng mã QR — app ngân hàng phải hiện đúng tên <b>' + e(q.ten_chu_tk) + '</b> rồi mới chuyển; khác thì dừng, bấm Chưa chuyển.</div>' + anh;
+  if (coAnh) anh += '<button type="button" class="chinh luu-qr" data-ma="' + ma + '" onclick="luuAnhQR(this)">📥 Lưu ảnh mã QR</button>' +
+    '<p class="ai">Chuyển bằng chính điện thoại này: lưu ảnh, mở app ngân hàng, chọn quét mã QR rồi lấy ảnh vừa lưu.</p>';
   return '<div class="qr-ck" id="qr-' + ma + '">' + anh + '<dl>' +
     '<dt>Ngân hàng</dt><dd>' + e(q.ngan_hang) + '</dd>' +
     (q.ma_an ? '<dt>Số tài khoản</dt><dd>Mã QR <b class="so-day">' + e(q.so_tk) + '</b> — <b>chỉ chuyển bằng cách quét QR</b> (app ngân hàng tự ra số thật)</dd>'
@@ -3163,6 +3179,38 @@ function khoiQR(r, q) {
     '<dt>Số tiền</dt><dd><b>' + tien(q.so_tien) + ' đ</b></dd>' +
     '<dt>Nội dung</dt><dd><b class="noi-dung">' + e(q.noi_dung) + '</b> <button type="button" onclick="chepCK(\'' + e(q.noi_dung) + '\', this)">📋 Chép</button></dd></dl>' +
     '<div class="nhom-nut"><button type="button" data-ma="' + ma + '" onclick="dongQR(this)">✕ Đóng QR (khoản vẫn là của bạn)</button></div></div>';
+}
+/**
+ * 2.20.0 — 📥 Lưu ảnh mã QR: vẽ ngay trong máy (không gửi đi đâu) mã + tên, số tiền để khỏi lẫn người. Điện thoại: mở bảng chia sẻ để Lưu hình ảnh; không có thì tải tệp .png.
+ * Vẽ xong mới gọi chia sẻ, không chờ gì ở giữa — iPhone chỉ cho mở bảng chia sẻ ngay trong cú bấm.
+ */
+function anhQR(q) {
+  var v = qrcode(0, 'M'); v.addData(VietQR.dung({ bin: q.ma_bin, so_tk: q.so_tk, tien: q.so_tien, noi_dung: q.noi_dung })); v.make();
+  var n = v.getModuleCount(), o = Math.floor(640 / (n + 8)), le = Math.floor((720 - o * n) / 2), c = document.createElement('canvas');
+  c.width = 720; c.height = 900;
+  var g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 720, 900); g.fillStyle = '#000';
+  for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (v.isDark(y, x)) g.fillRect(le + x * o, le + y * o, o, o);
+  g.textAlign = 'center';
+  [['bold 40px sans-serif', q.ten_chu_tk], ['bold 44px sans-serif', tien(q.so_tien) + ' đ'], ['30px sans-serif', q.noi_dung]].forEach(function (d, i) {
+    g.font = d[0]; g.fillText(d[1], 360, 730 + i * 60, 680);
+  });
+  return c;
+}
+function luuAnhQR(nut) {
+  var ma = nut.getAttribute('data-ma'), q = ck.qr[ma];
+  if (!q) return;
+  try {
+    var url = anhQR(q).toDataURL('image/png'), ten = 'QR-' + ma + '.png', b = atob(url.split(',')[1]), m = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) m[i] = b.charCodeAt(i);
+    var tep = new File([m], ten, { type: 'image/png' }), tai = function () {
+      var a = document.createElement('a'); a.href = url; a.download = ten; document.body.appendChild(a); a.click(); a.remove();
+      nut.textContent = '✅ Đã lưu ảnh — bấm để lưu lại';
+    };
+    if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [tep] })) {
+      navigator.share({ files: [tep] }).then(function () { nut.textContent = '✅ Xong — bấm để lưu lại'; }, function (x) { if (!x || x.name !== 'AbortError') tai(); });
+    } else tai();
+  } catch (x) { nut.textContent = '⚠ Không lưu được — chụp màn hình mã này giúp'; }
 }
 function chepCK(s, nut) {
   var xong = function () { nut.textContent = '✅ Đã chép'; }, hong = function () { nut.textContent = '⚠ Chép tay giúp'; };
@@ -3252,6 +3300,10 @@ function xongCK(nut) {
     var r = timCK(ma);
     if (r) { r.tt = 'xong'; r.xong_boi = kq.xong_boi; r.xong_luc = kq.xong_luc; r.ma_gd = kq.ma_gd; r.cua_toi = false; }
     ck.bao[ma] = '<div class="bao xanh">✅ Đã ghi Đã chuyển — ' + e(r ? r.ho_ten : ma) + '.</div>';
+    // 2.20.0: xong một người thì về lại danh sách chưa chuyển, khỏi phải tự tìm người tiếp theo (còn khoản đang giữ thì ở lại nhóm đó)
+    var con = ck.kq ? ck.kq.dong.filter(function (x) { return x.tt === 'chua' && !x.khong_con; }).length : 0;
+    if (ck.loc === 'dang' && ck.kq && !ck.kq.dong.some(function (x) { return x.tt === 'dang' && x.cua_toi; })) ck.loc = 'chua';
+    bao('ckBao', 'xanh', '✅ Đã ghi: chuyển xong cho <b>' + e(r ? r.ho_ten : ma) + '</b>. ' + (con ? 'Còn ' + con + ' người chưa chuyển.' : 'Không còn ai chờ chuyển.'));
   }, CK_LOI_MANG);
 }
 function traLaiCK(nut) {
@@ -3266,7 +3318,7 @@ function traLaiCK(nut) {
     delete ck.qr[ma]; delete ck.form[ma];
     var x = timCK(ma);
     if (x) { x.tt = 'chua'; x.cua_toi = false; x.giu_boi = ''; x.giu_luc = ''; x.doi_so = false; }
-    ck.bao[ma] = '<div class="bao xanh">↩ Đã trả lại — khoản về Chưa chuyển. Lỡ tay thì bấm 💸 Nhận chuyển khoản lại (nếu chưa ai khác nhận).</div>';
+    ck.bao[ma] = '<div class="bao xanh">↩ Đã trả lại — khoản về Chưa chuyển. Lỡ tay thì bấm 💸 Hiện mã QR để chuyển lại (nếu chưa ai khác nhận).</div>';
     taiCK();
   });
 }

@@ -877,7 +877,7 @@ var KieuLuoi = (function () {
   }
   TRANG.ck = {
     ten: '💸 Chuyển lương', mau: '#00B050', ben: ['ai', 'tt'], bang: 2, ten_tep: 'Chuyen luong', quyen: ['chuyen_tien', 'ke_toan', 'quan_ly', 'quan_tri'],
-    chi: '👉 Chọn công ty và tháng, bấm <b>tên người</b> rồi bấm <b>Nhận chuyển khoản</b> từng người. Máy để riêng khoản này cho anh/chị rồi mới hiện QR — chuyển xong bấm <b>✅ Đã chuyển</b>.',
+    chi: '👉 Chọn công ty và tháng, bấm <b>tên người</b> rồi bấm <b>Hiện mã QR để chuyển</b> từng người. Máy để riêng khoản này cho anh/chị rồi mới hiện QR — chuyển xong bấm <b>✅ Đã chuyển</b>.',
     rong: 'Chưa có tiền cần chuyển nào ở công ty và tháng này (hoặc ở nhóm đang lọc).',
     bao: ['ckBao'], rieng: 'ck',
     truocVe: function () { if (!DA_HOI.ck) { DA_HOI.ck = 1; moCK(); } },
