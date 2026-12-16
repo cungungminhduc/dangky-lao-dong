@@ -169,7 +169,7 @@
       };
     });
     K.nhacTrungTra(dsNguoi, t, bao, 'bảng công', false);
-    K.nhacThieuSinh(dsNguoi, t, bao);
+    K.nhacThieuSinh(thuTu.map(function (c) { return theoCCCD[c]; }), t, bao);
     if (!dsNguoi.length && !loi.length) chan(t, '', 'Bảng công không có người nào.', 'Kiểm file đã điền CCCD nhà máy chưa.');
     // 2.4.0 vé 04: bảng công nay cũng xét công ty (trước chỉ theo ô đã chọn) — khớp Tên công ty / Mã / Tên chạy lương cũ. File không có cột công ty thì không xét
     var dsTen = Object.keys(maCTFile);

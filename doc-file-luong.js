@@ -154,6 +154,24 @@
     return !isNaN(d.getTime()) && d.toISOString().substring(0, 10) === s && s > '1950' ? s : '';
   }
 
+  /**
+   * 2.17.0 — ô ngày sinh. Không dùng docNgay: laNgay chỉ nhận từ 1982 (để dò dòng ngày của bảng công) nên người sinh trước đó bị coi là sai.
+   * Nhận ô ngày Excel từ 1930; chữ ngày/tháng/năm (năm 4 hoặc 2 số, có thể có dấu cách, dấu nháy). Chỉ có năm, tháng 13… → '' để người sửa, không đoán.
+   */
+  function docNgaySinh(v) {
+    var s, m;
+    if (typeof v === 'number') s = v >= 10959 && v < 80000 ? ngayExcel(v) : '';
+    else {
+      s = String(v == null ? '' : v).replace(/^\s*'/, '').replace(/\s+/g, '');
+      if ((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})$/.exec(s))) {
+        s = (m[3].length === 4 ? m[3] : (Number(m[3]) >= 30 ? '19' : '20') + m[3]) + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+      } else if ((m = /^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})$/.exec(s))) s = m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+      else return '';
+    }
+    var d = new Date(s + 'T00:00:00Z');
+    return !isNaN(d.getTime()) && d.toISOString().substring(0, 10) === s && s >= '1930' ? s : '';
+  }
+
   function timTrang(cacTrang, dau) {
     var ten = Object.keys(cacTrang).filter(function (t) { return chuanChu(t).indexOf(dau) === 0; });
     return ten.length ? ten[0] : '';
@@ -215,7 +233,9 @@
   function thongTinNguoi(cc, r, bc) {
     var doc = function (cot) { return cot ? docNgay(o(cc, r, cot)) : ''; }, ma = bc.so_code ? o(cc, r, bc.so_code) : '';
     var bp = bc.bo_phan ? o(cc, r, bc.bo_phan) : '';
-    return { so_code: trong(ma) || ma === 0 ? '' : String(ma).trim(), ngay_sinh: doc(bc.sinh), ngay_nghi: doc(bc.ngay_nghi),
+    return { so_code: trong(ma) || ma === 0 ? '' : String(ma).trim(), ngay_sinh: bc.sinh ? docNgaySinh(o(cc, r, bc.sinh)) : '', ngay_nghi: doc(bc.ngay_nghi),
+             // o_sinh, chu_sinh: chỉ để câu nhắc chỉ đúng ô, không gửi lên máy chủ
+             o_sinh: bc.sinh ? tenO(r, bc.sinh) : '', chu_sinh: bc.sinh && !trong(o(cc, r, bc.sinh)) ? String(o(cc, r, bc.sinh)).trim().substring(0, 20) : '',
              bo_phan: trong(bp) ? '' : String(bp).replace(/\s+/g, ' ').trim().substring(0, 40) };
   }
 
@@ -272,10 +292,15 @@
     return bc;
   }
 
-  /** Thiếu ngày sinh không chặn, nhưng file giờ Tháng N sẽ không xét được tuổi: nói một câu gộp. */
+  /** Thiếu ngày sinh không chặn: nói một câu gộp, nêu tên + ô để sửa. `ds` = người đang gom ({ ten_hien, tt }). */
   function nhacThieuSinh(ds, trang, bao) {
-    var so = ds.filter(function (n) { return !n.ngay_sinh; }).length;
-    if (so) bao(trang, '', so + ' người thiếu hoặc sai ngày sinh: vẫn lưu được, nhưng file giờ Tháng N không xét được tuổi của họ. Điền cột "Ngày tháng năm sinh" rồi tải lại nếu cần.');
+    var thieu = ds.filter(function (n) { return !n.tt.ngay_sinh; });
+    if (!thieu.length) return;
+    var cuoi = ' Giờ và tiền lương không bị ảnh hưởng, vẫn gửi được; chỉ cột Tuổi trong file giờ tháng để trống.';
+    if (!thieu[0].tt.o_sinh) { bao(trang, '', 'File không có cột "Ngày tháng năm sinh" nên chưa có tuổi của ' + thieu.length + ' người.' + cuoi); return; }
+    bao(trang, '', thieu.length + ' người thiếu hoặc sai ngày sinh: ' + thieu.slice(0, 5).map(function (n) {
+      return n.ten_hien + ' (ô ' + n.tt.o_sinh + (n.tt.chu_sinh ? ' ghi "' + n.tt.chu_sinh + '"' : ' để trống') + ')';
+    }).join(', ') + (thieu.length > 5 ? ' và ' + (thieu.length - 5) + ' người nữa' : '') + '.' + cuoi + ' Muốn có tuổi thì gõ đủ ngày/tháng/năm (ví dụ 05/07/1990) rồi chọn lại file.');
   }
 
   /**
@@ -529,7 +554,7 @@
       };
     });
     nhacTrungTra(dsNguoi, tCC, bao, 'phiếu', true);
-    nhacThieuSinh(dsNguoi, tCC, bao);
+    nhacThieuSinh(thuTu.map(function (c) { return theoCCCD[c]; }).filter(function (n) { return n.luong; }), tCC, bao);
 
     kq.nguoi = dsNguoi;
     kq.tong = { so_nguoi: dsNguoi.length, tong_thuc_linh: tongThucLinh };

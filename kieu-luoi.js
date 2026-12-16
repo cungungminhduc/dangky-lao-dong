@@ -1296,6 +1296,7 @@ var KieuLuoi = (function () {
       } else if (S.suaGio) h += '<span class="kl-do">✏️ Đang sửa giờ dở: lọc lại đúng công ty, tháng đó để gửi</span><button type="button" class="phu" data-kl="bo_sua_gio">↩ Bỏ sửa</button>';
       else if (choSuaGio()) h += '<button type="button" class="chinh" data-kl="sua_gio">✏️ Sửa giờ</button>';
     }
+    if (S.trang === 'viec' && typeof coNhieu === 'function' && coNhieu()) h += '<button type="button" class="chinh" data-kl="nhieu">📤 Gửi nhiều file lương</button>';   // 2.17.0
     if (S.trang === 'viec' && lamPhan('luong')) {                     // vé 05: chỉ hiện khi có từ 2 dòng đủ để chốt
       var du = TRANG.viec.dong().filter(function (r) { return r._duChot; }).length;
       if (du >= 2) h += '<button type="button" class="chinh" data-kl="chot_het">✅ Chốt hết ' + du + (cacThang().length > 1 ? ' dòng' : ' công ty') + ' đã đủ</button>';
@@ -1598,6 +1599,7 @@ var KieuLuoi = (function () {
         var dsg = oDaSuaGio();
         if (dsg.sua.length && !dsg.loi) guiSuaGio(S.suaGio.i, S.suaGio.j, KHO[S.suaGio.kh].nguoi, dsg.sua);
         break;
+      case 'nhieu': moNhieu(); break;                                  // 2.17.0: gửi file lương nhiều nhà máy một lượt
       case 'chot_het': chotHet(TRANG.viec.dong().filter(function (r) { return r._duChot; }).map(function (r) { return { i: r._i, j: r._j }; })); break;
       case 'tai':
         var p = trang(), t2 = cacThang();
