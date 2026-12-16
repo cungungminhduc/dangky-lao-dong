@@ -122,8 +122,6 @@
   .ct-tien { border-top: 2px solid #e2e8f0; margin-top: 14px; padding-top: 12px; }
   .ct-tien button { margin-top: 10px; min-height: 48px; }
   .ct-tien .ct-dong { margin-top: 8px; line-height: 1.4; }
-  .stk { border-top: 2px solid #e2e8f0; margin-top: 14px; padding-top: 12px; }
-  .stk h3 { font-size: 1rem; margin-bottom: 4px; }
   .stk button { margin-top: 10px; }
   .stk input[type=text], .stk select { width: 100%; min-height: 52px; padding: 10px 12px; font-size: 1.1rem; font-family: inherit; background: #fff; border: 1.5px solid var(--vien); border-radius: 8px; }
   .stk label { margin: 12px 0 6px; }
@@ -162,6 +160,14 @@
   .chi-in { display: none; }
   .nut-ph { margin-top: 14px; }
   .nut-ph .ghi { margin-top: 6px; }
+  /* 2.19.0 — hai việc công nhân hay cần nhất có khung màu riêng: cam = báo sai, xanh lá = gửi tài khoản / mã QR. Việc phụ (xem tiền, in) giữ nút viền ở dưới */
+  .nut-ph.noi, .stk { border: 2px solid #f59e0b; background: #fffbeb; border-radius: 12px; padding: 14px; margin-top: 14px; }
+  .stk { border-color: #22c55e; background: #f0fdf4; }
+  .nut-ph.noi h3, .stk h3 { font-size: 1.15rem; margin-bottom: 4px; }
+  .nut-ph.noi button, .stk button.gui-tk { min-height: 60px; margin-top: 10px; font-size: 1.12rem; color: #fff; }
+  .nut-ph.noi button { background: #b45309; border-color: #b45309; }
+  .stk button.gui-tk { background: var(--xanh); border-color: var(--xanh); }
+  .nut-ph.noi .ghi, .stk .ghi { color: var(--chu); }
   /* 2.16.0 — màn hỏi từng bước: phủ cả màn (không dùng inset: trình duyệt Zalo đời cũ) */
   .lo { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 50; background: #fff; }
   .lo-tren { position: absolute; top: 0; left: 0; right: 0; padding: 10px 16px 8px; border-bottom: 1px solid #e2e8f0; background: #fff; }
@@ -462,9 +468,8 @@ function ve() {
     CHUP + '<p class="phu khong-in">Cập nhật lúc ' + e(lucDep(m.luong_luc)) + '</p>' +
     VePhieu.phieuGon({ luong: m.luong }) +
     '<div class="chi-in">' + VePhieu.phieuLuong({ ten_hien: m.ten_hien, ten_nha_may: m.ten_nha_may, luong: m.luong }, { cong_ty: m.ten_ct, ky: m.ky }) + '</div>' +
-    hopCt(m) + hopDongY(chon.i) + hopStk() +
-    '<button class="rong khong-in" style="margin-top:14px" onclick="inPhieu()">🖨 In / Lưu PDF phiếu này</button><div id="inBao" class="khong-in"></div>' +
-    nutPH(chon.i, 'luong');
+    hopDongY(chon.i) + nutPH(chon.i, 'luong') + hopStk() + hopCt(m) +
+    '<button class="rong khong-in" style="margin-top:14px" onclick="inPhieu()">🖨 In / Lưu PDF phiếu này</button><div id="inBao" class="khong-in"></div>';
   $('khungCong').innerHTML = !m.cong ? chua :
     CHUP + '<p class="phu">Cập nhật lúc ' + e(lucDep(m.cong_luc)) + '</p>' + VePhieu.bangCong({ cong: m.cong }, { gon: true }) + nutPH(chon.i, 'cong');
   $('khungKhac').innerHTML = hopPH(chon.i);
@@ -526,10 +531,11 @@ function nutPH(i, noi) {
   var m = kq.muc[i];
   if (!coPH(m)) return '';
   var p = m.ph[noi] || {};
-  if (p.tt) return '<div class="nut-ph khong-in"><button class="rong" onclick="chonMuc(\'ph\')">💬 Xem thắc mắc đã gửi về ' + TEN_PH[noi] + '</button></div>';
+  if (p.tt) return '<div class="nut-ph noi khong-in"><h3>📨 Anh/chị đã gửi thắc mắc</h3><button class="rong" onclick="chonMuc(\'ph\')">💬 Xem thắc mắc đã gửi về ' + TEN_PH[noi] + '</button></div>';
   if (!p.mo) return p.han ? '<div class="het khong-in">⌛ Đã hết hạn báo sai ' + TEN_PH[noi] + ' (hạn ' + ngayDep(p.han) + '). Cần hỏi thêm thì gặp quản lý công ty.</div>' : '';
-  return '<div class="nut-ph khong-in"><button class="rong" onclick="moForm(' + i + ',\'' + noi + '\')">💬 Thấy sai? Gửi thắc mắc</button>' +
-         (p.han ? '<p class="ghi">Gửi được đến <b>hết ngày ' + ngayDep(p.han) + '</b>. Quản lý công ty trả lời trong mục 💬 Thắc mắc.</p>' : '') + '</div>';
+  return '<div class="nut-ph noi khong-in"><h3>🙋 ' + (noi === 'luong' ? 'Số tiền chưa đúng?' : 'Ngày công, giờ làm chưa đúng?') + '</h3>' +
+         '<p>Bấm nút dưới, chỉ ra chỗ sai. Quản lý công ty sẽ xem và trả lời.</p><button class="rong" onclick="moForm(' + i + ',\'' + noi + '\')">💬 Thấy sai? Gửi thắc mắc</button>' +
+         (p.han ? '<p class="ghi">Gửi được đến <b>hết ngày ' + ngayDep(p.han) + '</b>. Câu trả lời nằm trong mục 💬 Thắc mắc ở đầu phiếu.</p>' : '') + '</div>';
 }
 // ---------------- ĐỒNG Ý THÔNG TIN LƯƠNG (lương tuần vé 04) ----------------
 /** 'yyyy-MM-dd HH:mm' → 'HH:mm dd/MM' (Đã đồng ý lúc 10:20 18/11). */
@@ -552,8 +558,7 @@ function hopDongY(i) {
          (m.dong_y_loi ? '<div class="bao do">❌ Lời đồng ý lúc trước chưa gửi được: ' + e(m.dong_y_loi) + '</div>' : '') +
          '<p class="buoc">👉 Xem kỹ số tiền. Đúng thì bấm Đồng ý</p>' + (dy.bao[i] || '') +
          '<button class="rong chinh"' + (dy.dang[i] ? ' disabled' : '') + ' onclick="dongYLuong(' + i + ')">' +
-         (dy.dang[i] ? '⏳ Đang gửi…' : '✅ Tôi đồng ý thông tin lương này') + '</button>' +
-         (m.ph && m.ph.khac ? '<p class="ghi">Số tiền sai thì bấm nút "💬 Thấy sai? Gửi thắc mắc" ở dưới.</p>' : '');   // chỉ nhắc khi khung báo sai có thật
+         (dy.dang[i] ? '⏳ Đang gửi…' : '✅ Tôi đồng ý thông tin lương này') + '</button>';   // 2.19.0: khung 🙋 "Số tiền chưa đúng?" đứng ngay dưới
   }
   return h + '</div>';
 }
@@ -645,8 +650,9 @@ function hopStk() {
   if (typeof NGAN_HANG === 'undefined' || !kq || stk.tat || !stk.nguoi || !kq.muc.some(function (m) { return !!m.luong; })) return '';
   var h = '<div class="stk khong-in" id="theStk">';
   if (!stk.mo) {
-    return h + '<button class="rong" aria-expanded="false" onclick="moStk()">🏦 Tài khoản nhận lương</button>' +
-           '<p class="ghi">Nhận lương chuyển khoản: bấm để thêm hoặc xem số tài khoản.</p></div>';
+    return h + '<h3>🏦 Tài khoản nhận lương</h3><p>Muốn nhận lương chuyển khoản thì gửi tài khoản ngân hàng ở đây.</p>' +
+           '<button class="rong gui-tk" aria-expanded="false" onclick="moStk()">' + (coDocQR() ? '📷 Gửi mã QR hoặc số tài khoản' : '✍️ Gửi số tài khoản') + '</button>' +
+           '<p class="ghi">Đã gửi rồi thì bấm vào để xem lại hoặc đổi.</p></div>';
   }
   h += '<h3>🏦 Tài khoản nhận lương</h3><p class="phu">Một tài khoản dùng chung cho mọi công ty, mọi tháng, mọi tuần.</p>';
   if (stk.dang === 'xem') h += '<div class="bao cho">⏳ Đang mở…</div>';
@@ -661,9 +667,9 @@ function trangThaiStk() {
   if (!t.co) {
     return h + '<p class="buoc">👉 Thêm số tài khoản để nhận lương chuyển khoản</p>' +
       (stk.qrDang ? '<div class="bao cho">⏳ Đang đọc ảnh…</div>' :
-        '<button class="rong' + (coDocQR() ? '' : ' an') + '" id="stkQR" onclick="stkMoAnh()">📷 Tải ảnh QR</button>' +
+        '<button class="rong gui-tk' + (coDocQR() ? '' : ' an') + '" id="stkQR" onclick="stkMoAnh()">📷 Tải ảnh QR</button>' +
         '<input type="file" accept="image/*" id="stkAnh" class="an" autocomplete="off" onchange="stkChonAnh(this)">' +
-        '<button class="rong chinh" onclick="stkNhapTay()">✍️ Nhập tay</button>');
+        '<button class="rong' + (coDocQR() ? '' : ' chinh') + '" onclick="stkNhapTay()">✍️ Nhập tay</button>');
   }
   return h + '<div class="toi">🏦 <b>' + e(t.ngan_hang) + '</b> ••••' + e(t.so4) + '</div><p>Chủ tài khoản: <b>' + e(t.ten_chu_tk) + '</b></p>' +
     (t.khac_chu ? '<div class="bao cho">' + CAU_KHAC_CHU + '</div>' : '') +
