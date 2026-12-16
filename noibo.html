@@ -109,8 +109,13 @@
   .nhieu-f p, .nhieu-tom p { margin: 4px 0; overflow-wrap: anywhere; }
   .nhieu-nut { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .nhieu-nut button { flex: 1 1 220px; }
+  .nhieu-f label { display: block; margin: 8px 0 4px; }
+  .nhieu-chon { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .nhieu-chon .nut { flex: 1 1 260px; margin: 0; }
+  .nhieu-f input { width: 100%; max-width: 100%; min-height: 48px; padding: 10px 12px; font-size: 1rem; border: 1.5px solid var(--vien); border-radius: 8px; background: #fff; }
   .nhieu-f select { width: 100%; min-height: 48px; font-size: 1rem; }
   .nhieu-f details { margin-top: 8px; }
+  .nhieu-f details[open] { padding-left: 12px; padding-right: 12px; padding-bottom: 12px; }
   .bang-chot { width: 100%; border-collapse: collapse; font-size: 1rem; margin: 6px 0; }
   .bang-chot th, .bang-chot td { border-bottom: 1px solid var(--vien); padding: 4px 6px; text-align: left; }
   .sua-o label { font-size: 1rem; color: var(--mo, #475569); display: block; margin-bottom: 2px; }
@@ -456,10 +461,14 @@
   <section id="mNhieu" class="an">
     <div class="the">
       <h2 style="font-size:1.1rem">📤 Gửi nhiều file lương một lượt</h2>
-      <div class="chi" style="margin-top:10px">👉 Chọn cùng lúc file lương tháng của các nhà máy (mỗi nhà máy một file). Máy tự nhận file của nhà máy nào, tháng nào, rồi kiểm giúp.
+      <div class="chi" style="margin-top:10px">👉 Chọn cùng lúc nhiều file lương của các nhà máy. Máy tự nhận file của nhà máy nào, tháng nào, tuần nào, rồi kiểm giúp.
         Chưa gửi gì cho tới khi anh/chị bấm <b>📤 Gửi</b>.</div>
-      <label class="nut chinh" id="nhieuNut" for="chonNhieu" style="width:100%">📂 Chọn các file Excel</label>
+      <div class="nhieu-chon">
+        <label class="nut chinh" id="nhieuNut" for="chonNhieu">🗓 Chọn file lương tháng</label>
+        <label class="nut chinh" id="nhieuNutTuan" for="chonNhieuTuan">📅 Chọn file lương tuần</label>
+      </div>
       <input id="chonNhieu" type="file" accept=".xlsx,.xls" multiple class="an">
+      <input id="chonNhieuTuan" type="file" accept=".xlsx,.xls" multiple class="an">
       <div id="nhieuBao"></div>
     </div>
     <div id="nhieuDs"></div>
@@ -1733,6 +1742,8 @@ function dienKyNgan(kq) {
   kyNganDoi();
   return true;
 }
+/** Các ngày có giờ nằm ngoài đợt lương tuần. */
+function ngayNgoaiKy(kq, tu, den) { return ngayCoGio(kq).co.filter(function (d) { return d < tu || d > den; }); }
 /** Gõ ô ngày / tháng: xoá câu lỗi cũ; file có giờ ngoài khoảng ngày thì báo vàng (không chặn). */
 function kyNganDoi() {
   var dt = trangThai.dangTai, kq = trangThai.kqDoc;
@@ -1740,11 +1751,25 @@ function kyNganDoi() {
   xoaLoiKyNgan();
   var tu = $('kyTu').value, den = $('kyDen').value, canh = '';
   if (kq && kq.ok && DANG_NGAY.test(tu) && DANG_NGAY.test(den) && tu <= den) {
-    var ngoai = ngayCoGio(kq).co.filter(function (d) { return d < tu || d > den; });
+    var ngoai = ngayNgoaiKy(kq, tu, den);
     if (ngoai.length) canh = 'Có giờ ngày ' + ngoai.slice(0, 8).map(ngayVN).join(', ') + (ngoai.length > 8 ? '…' : '') + ', ngoài kỳ ' + tenKyBatKy(tu + '~' + den);
   }
   $('kyCanh').innerHTML = canh ? '<div class="bao cho">⚠ ' + e(canh) + ' — vẫn gửi được, kiểm lại ngày nếu thấy sai.</div>' : '';
   return canh;
+}
+/** Soát ngày đầu, ngày cuối, tháng tính lương của một đợt tuần: [{ o: ô sai ('kyTu' | 'kyDen' | 'kyThang'), cau }]. [] = đúng. Dùng chung màn một file và nhiều file. */
+function soatNgayKy(kq, tu, den, thang) {
+  var ra = [], loi = function (o, cau) { ra.push({ o: o, cau: cau }); };
+  var g = ngayCoGio(kq), dau = g.luoi[0], cuoi = g.luoi[g.luoi.length - 1];
+  var trongLuoi = function (d) { return d >= dau && d <= cuoi; };
+  var tenLuoi = dau ? ngayVN(dau) + '–' + ngayVN(cuoi) + '/' + cuoi.substring(0, 4) : '';
+  if (!DANG_NGAY.test(tu)) loi('kyTu', 'Chưa có ngày bắt đầu — chọn ô "Từ ngày" (ngày đầu của đợt lương).');
+  else if (dau && !trongLuoi(tu)) loi('kyTu', 'Ô "Từ ngày" ' + ngayVN(tu) + '/' + tu.substring(0, 4) + ' nằm ngoài lưới ngày của file (' + tenLuoi + ') — sửa ô "Từ ngày" cho đúng.');
+  if (!DANG_NGAY.test(den)) loi('kyDen', 'Chưa có ngày kết thúc — chọn ô "Đến ngày" (ngày cuối của đợt lương).');
+  else if (dau && !trongLuoi(den)) loi('kyDen', 'Ô "Đến ngày" ' + ngayVN(den) + ' nằm ngoài lưới ngày của file (' + tenLuoi + ') — sửa ô "Đến ngày" cho đúng.');
+  if (DANG_NGAY.test(tu) && DANG_NGAY.test(den) && tu > den) loi('kyDen', 'Ô "Đến ngày" phải cùng ngày hoặc sau ô "Từ ngày".');
+  if (!thang) loi('kyThang', 'Chưa có tháng tính lương — gõ tháng của đợt lương này (ví dụ 11/2026).');
+  return ra;
 }
 /**
  * Trước khi hỏi gửi: soát ô ngày + tháng tính lương; câu lỗi hiện ngay cạnh ô sai (nói cách sửa), sai thì không hỏi và không gọi máy chủ.
@@ -1753,18 +1778,10 @@ function kyNganDoi() {
 function docKyNgan() {
   var dt = trangThai.dangTai, kq = trangThai.kqDoc, tu = $('kyTu').value, den = $('kyDen').value, thang = docThangQT($('kyThang').value), sai = null;
   xoaLoiKyNgan();
-  var loi = function (idLoi, idO, cau) { loiKyNgan(idLoi, idO, cau); if (!sai) sai = $(idLoi); };
-  var g = ngayCoGio(kq), dau = g.luoi[0], cuoi = g.luoi[g.luoi.length - 1];
-  var trongLuoi = function (d) { return d >= dau && d <= cuoi; };
-  var tenLuoi = dau ? ngayVN(dau) + '–' + ngayVN(cuoi) + '/' + cuoi.substring(0, 4) : '';
-  if (!DANG_NGAY.test(tu)) loi('kyTuLoi', 'kyTu', 'Chưa có ngày bắt đầu — chọn ô "Từ ngày" (ngày đầu của đợt lương).');
-  else if (dau && !trongLuoi(tu)) loi('kyTuLoi', 'kyTu', 'Ô "Từ ngày" ' + ngayVN(tu) + '/' + tu.substring(0, 4) + ' nằm ngoài lưới ngày của file (' + tenLuoi + ') — sửa ô "Từ ngày" cho đúng.');
-  if (!DANG_NGAY.test(den)) loi('kyDenLoi', 'kyDen', 'Chưa có ngày kết thúc — chọn ô "Đến ngày" (ngày cuối của đợt lương).');
-  else if (dau && !trongLuoi(den)) loi('kyDenLoi', 'kyDen', 'Ô "Đến ngày" ' + ngayVN(den) + ' nằm ngoài lưới ngày của file (' + tenLuoi + ') — sửa ô "Đến ngày" cho đúng.');
-  if (DANG_NGAY.test(tu) && DANG_NGAY.test(den) && tu > den) loi('kyDenLoi', 'kyDen', 'Ô "Đến ngày" phải cùng ngày hoặc sau ô "Từ ngày".');
-  if (!thang) loi('kyThangLoi', 'kyThang', 'Chưa có tháng tính lương — gõ tháng của đợt lương này (ví dụ 11/2026).');
+  soatNgayKy(kq, tu, den, thang).forEach(function (x) { loiKyNgan(x.o + 'Loi', x.o, x.cau); if (!sai) sai = $(x.o + 'Loi'); });
   if (sai) { if (sai.scrollIntoView) sai.scrollIntoView({ block: 'center' }); return false; }
   var ky = tu + '~' + den, c = trangThai.luoi.cong_ty.filter(function (x) { return x.ma_ct === dt.ma_ct; })[0], co = ((c && c.ky_ngan) || []).filter(function (n) { return n.ky === ky; })[0];
+  if (dt.kyGui !== ky) dt.xnChuaTra = null;                           // đổi ngày của đợt thì điều đã xác nhận hết nghĩa
   dt.kyGui = ky; dt.thang_qt = thang; dt.ky = thang;
   dt.phien_ban_ky = co ? co.phien_ban || 0 : 0;
   dt.cb = co && (co.cb_luong_phien || 0) > 0 ? co.cb_luong_luc || '' : '';
@@ -2052,6 +2069,7 @@ function docWorkbook(wb, tenFile) {
          : laCong ? DocBangCong.docBangCong(cacTrang, cty)
                   : DocFileLuong.docFile(cacTrang, cty);
   kq.ten_file = tenFile;
+  dt.xnChuaTra = null;
   trangThai.kqDoc = kq;
   trangThai.wbDoc = wb; trangThai.tenFileDoc = tenFile;             // vé 03: 🔁 Kiểm lại đọc lại chính sổ này sau khi sửa ô, không chọn lại file
   if (!kq.ok) {
@@ -2180,6 +2198,7 @@ function guiLenFile(xoaKy, dongYGio) {
         thang_qt: dt.laKyNgan ? dt.thang_qt : undefined,
         ten_file: kq.ten_file, nguoi: kq.nguoi, xoa_ky: xoaKy || [], gui_len: true, dong_y_gio: dongYGio === true,
         nguong: laCong && dt.can_nguong ? dt.nguong_gui : undefined, o_sua: trangThai.oSua || [],
+        xn_chua_tra: dt.laKyNgan && dt.xnChuaTra ? dt.xnChuaTra : undefined,   // 2.18.0: những người vừa xác nhận chưa nhận tiền đợt trước
         sua_luoi: dt.sua_luoi === true || undefined, gio_sua: dt.sua_luoi ? dt.gio_sua : undefined,
         doi_tuyen: (trangThai.doiTuyen || []).length ? trangThai.doiTuyen.map(function (x) { return { cccd: x.cccd, ten: x.ten, cu: x.cu, moi: x.moi }; }) : undefined }, 120).then(function (r) {
     if (!r.ok || r.gui_len) return r;
@@ -2189,6 +2208,13 @@ function guiLenFile(xoaKy, dongYGio) {
   }).then(function (r) {
     nut.disabled = false; nut.textContent = chuNut;
     if (!r.ok && r.ma === 'SE_XOA_KY') { dt.ky_xoa = r.ky_xoa; hoiGuiLen(); return; }   // danh sách tháng xoá trên trang đã cũ
+    if (!r.ok && r.ma === 'TRUNG_NGAY_LUONG' && r.hoi_chua_tra) {
+      bao('taiBao', 'cho', '<b>Chưa gửi gì.</b> Có người đã có lương đợt trước cho cùng ngày. Bấm 📤 Gửi lên để trả lời câu hỏi lần nữa.');
+      hoi(cauChuaTra(r), '✅ Chưa nhận, trả gộp lần này', 'Đã nhận hoặc chưa rõ', function () {
+        dt.xnChuaTra = (dt.xnChuaTra || []).concat(r.nguoi.map(function (n) { return n.khoa; })); guiLenFile(xoaKy, dongYGio);
+      }, function () { bao('taiBao', 'cho', '<b>Chưa gửi gì.</b> ' + CAU_DA_NHAN); });
+      return;
+    }
     if (!r.ok && r.ma === 'GIO_KHAC') { hoiGioKhac(r, xoaKy); return; }
     if (!r.ok && dt.laKyNgan && (r.ma === 'CHONG_KY' || r.ma === 'KY_CU' || r.ma === 'THIEU_THANG_QT')) {   // vé 02: câu của máy chủ hiện ngay cạnh ô ngày / ô tháng, giữ file để sửa rồi gửi lại
       var chongNgay = r.ma === 'CHONG_KY';
@@ -2234,6 +2260,14 @@ function guiLenFile(xoaKy, dongYGio) {
     taiLuoiGiuBao($('luoiBao').innerHTML);
     if (!ct) lenTrangCongNhan();
   });
+}
+var CAU_DA_NHAN = 'Ai đã nhận tiền đợt trước thì xoá giờ những ngày cũ của họ trong file này, lưu lại rồi chọn lại file. Chưa rõ thì hỏi người chuyển tiền.';
+/** 2.18.0 — người đã có lương ở đợt tuần trước cho cùng ngày: nêu tên + ngày, hỏi họ nhận tiền đợt đó chưa. */
+function cauChuaTra(r) {
+  return '<p><b>' + r.so_nguoi + ' người này đã nhận tiền đợt trước chưa?</b></p><ul class="loi-ds">' + r.nguoi.slice(0, 10).map(function (n) {
+      return '<li><b>' + e(n.ten) + '</b>: đợt ' + tenKyBatKy(n.ky) + ' đã có lương, trùng ngày ' + n.ngay.map(function (d) { return d === '*' ? 'cả đợt' : ngayVN(d); }).join(', ') + '</li>';
+    }).join('') + (r.so_nguoi > 10 ? '<li>… và ' + (r.so_nguoi - 10) + ' người nữa</li>' : '') + '</ul>' +
+    '<p>Nếu <b>chưa ai nhận</b>: lần này trả gộp, tiền đợt trước của họ ở 💸 Chuyển lương sẽ bị khoá để không chuyển hai lần.</p>';
 }
 /**
  * File lương có giờ / cột đếm khác bảng công hành chính đã gửi: chưa gửi gì. Hiện chỗ khác (đủ ở màn tải, vài dòng trong hộp); "📤 Vẫn gửi theo file"
@@ -3642,6 +3676,7 @@ $('nutNhieu').addEventListener('click', function () { moNhieu(); });
 $('nutNhieuVe').addEventListener('click', taiLuoi);
 $('nutNhieuGui').addEventListener('click', hoiGuiNhieu);
 $('chonNhieu').addEventListener('change', function () { chonNhieuFile(this.files); this.value = ''; });
+$('chonNhieuTuan').addEventListener('change', function () { chonNhieuFile(this.files, true); this.value = ''; });   // 2.18.0: lương tuần
 window.addEventListener('beforeunload', function (ev) { if (nhieu.dang === 'gui') { ev.preventDefault(); ev.returnValue = ''; } });
 $('kyThoi').addEventListener('click', taiLuoi);                      // vé 02: "Thôi" ở luồng lương tuần = quay lại danh sách, không ghi gì
 ['kyTu', 'kyDen', 'kyThang'].forEach(function (id) { $(id).addEventListener('input', kyNganDoi); $(id).addEventListener('change', kyNganDoi); });
