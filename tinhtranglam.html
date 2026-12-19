@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Sửa tình trạng đi làm</title>
+<!--
+  TRANG SỬA TÌNH TRẠNG ĐI LÀM — bản 3.83 (anh Dương 19/12/2026). Chỉ quản trị.
+  Người đã nghỉ mà hệ vẫn ghi "Đang làm" → đăng ký lại bị chặn. Quản trị tìm người (CCCD / SĐT / tên), bấm
+  "Ghi là đã nghỉ" (chọn ngày làm cuối, hoặc gõ số ngày đã làm), "Cho đi làm lại" khi ghi nhầm, và "Hoàn tác" ngay sau khi sửa (6 giờ).
+  Máy chủ: qt_ll_tra (chỉ đọc) · qt_ll_sua. Người còn tên trong báo cáo quân số: máy bỏ tên ra, tổng quân số giữ nguyên.
+  Trang chỉ cất vé đăng nhập (localStorage), không cất dữ liệu người.
+-->
+<style>
+  :root{
+    --nen:#f4f6f8; --the:#ffffff; --vien:#e1e5ea; --chu:#1f2933; --mo:#5a6570;
+    --xanh:#1f9d55; --xanh-nhat:#e7f7ee; --do-nhat:#fdecea; --vang-nhat:#fff8e6; --vang-vien:#f0dda0;
+    --lam:#1d5fbf; --lam-nhat:#eef4fd;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--nen);color:var(--chu);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  .boc{max-width:640px;margin:0 auto;padding-bottom:60px}
+  .an{display:none !important}
+  button,input{font-family:inherit}
+  .dinh{padding:14px 16px 4px}
+  .dinh b{font-size:20px}
+  .dinh .phu{font-size:16px;color:var(--mo)}
+  .goi-y{margin:10px 16px 0;font-size:16px;font-weight:600;line-height:1.5}
+  .ve-chu{display:inline-flex;align-items:center;gap:7px;min-height:48px;margin:12px 0 0 14px;padding:8px 16px 8px 12px;
+    border:1px solid #c9d8f2;border-radius:24px;background:var(--lam-nhat);color:var(--lam);font-size:16px;font-weight:700;text-decoration:none}
+  .khoi{margin:10px 14px 0;padding:14px;background:var(--the);border:1px solid var(--vien);border-radius:12px}
+  .nut{display:block;width:100%;min-height:48px;padding:12px;border:0;border-radius:12px;background:var(--xanh);color:#fff;
+    font-size:17px;font-weight:700;cursor:pointer}
+  .nut:disabled{background:#b8c2cc;cursor:not-allowed}
+  .nut.lam{background:var(--lam)}
+  .nut.phu{background:#fff;color:var(--chu);border:1px solid #c5ccd4}
+  .hang-nut{display:flex;gap:10px;margin-top:12px}
+  .hang-nut .nut{flex:1}
+  .o{display:block;margin-top:12px;font-size:16px;color:var(--mo)}
+  .o input{display:block;width:100%;margin-top:6px;padding:12px;font-size:16px;border:1px solid #cfd5dc;border-radius:10px;color:var(--chu);background:#fff}
+  .tim{display:flex;gap:10px}
+  .tim input{flex:1;min-width:0;padding:12px;font-size:16px;border:1px solid #cfd5dc;border-radius:10px}
+  .tim .nut{width:auto;flex:none;padding:12px 18px}
+  .cho{margin-top:10px;font-size:16px;color:var(--mo);line-height:1.5}
+  .loi{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--do-nhat);color:#8a1c13;font-size:16px;white-space:pre-line}
+  .xong{margin-top:10px;padding:12px;border-radius:10px;background:var(--xanh-nhat);border:1px solid #bfe5cf;color:#14532d;font-size:16px;white-space:pre-line}
+  .xong .nut{margin-top:10px}
+  .nhac{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--vang-nhat);border:1px solid var(--vang-vien);
+    color:#5c4300;font-size:16px;line-height:1.5}
+  .tom{margin:14px 16px 0;font-size:16px;font-weight:700}
+  .the{margin:10px 14px 0;padding:14px;background:var(--the);border:1px solid var(--vien);border-radius:12px}
+  .the.dang{border-left:6px solid var(--xanh)}
+  .the.nghi{border-left:6px solid #9aa5b1}
+  .ten{font-size:18px;font-weight:700;word-break:break-word}
+  .dong{margin-top:4px;font-size:16px;line-height:1.5;word-break:break-word}
+  .dong.mo{color:var(--mo)}
+  .tt{margin-top:8px;font-size:16px;font-weight:700}
+  .tinh{margin-top:6px;font-size:16px;color:#14532d;font-weight:600}
+  .hop-sua{margin-top:12px;padding-top:12px;border-top:1px dashed #cfd5dc}
+</style>
+<link rel="stylesheet" href="vanphong.css">
+<script src="ngoai-zalo.js"></script>
+</head>
+<body>
+<div class="boc">
+
+<!-- ĐĂNG NHẬP -->
+<div id="man_dn" class="an">
+  <div class="dinh"><b>🩹 Sửa tình trạng đi làm</b><div class="phu">Đăng nhập chung với Trang chủ</div></div>
+  <div class="goi-y">👉 Gõ số căn cước và mật khẩu rồi bấm "Đăng nhập".</div>
+  <div class="khoi">
+    <label class="o">Số căn cước của bạn (12 số)<input id="dn_cccd" inputmode="numeric" autocomplete="username"></label>
+    <label class="o">Mật khẩu<input id="dn_mk" type="password" autocomplete="current-password"></label>
+    <div id="dn_loi" class="loi an"></div>
+    <button type="button" class="nut" id="nut_dn" style="margin-top:14px">Đăng nhập</button>
+    <div class="cho">Máy chủ Google có khi mất 30–60 giây — cứ chờ, đừng tải lại trang.</div>
+  </div>
+</div>
+
+<!-- TRANG CHÍNH -->
+<div id="man_chinh" class="an">
+  <a class="ve-chu" href="trangchu.html"><span aria-hidden="true">←</span>Về Trang chủ</a>
+  <div class="dinh"><b>🩹 Sửa tình trạng đi làm</b>
+    <div class="phu">Người đã nghỉ mà hệ vẫn ghi "Đang làm" nên không đăng ký lại được — sửa ở đây. Chỉ quản trị.</div></div>
+  <div class="goi-y">👉 Gõ số căn cước, số điện thoại hoặc tên rồi bấm "Tìm".</div>
+  <div class="khoi">
+    <div class="tim">
+      <input id="o_tim" placeholder="VD: 024208009595 hoặc Nguyễn Duy Khánh" autocomplete="off" aria-label="Số căn cước, số điện thoại hoặc tên">
+      <button type="button" class="nut lam" id="nut_tim">🔍 Tìm</button>
+    </div>
+    <div id="tim_loi" class="loi an"></div>
+    <div id="bao_xong" class="xong an"></div>
+  </div>
+  <div id="tom" class="tom an"></div>
+  <div id="ds"></div>
+</div>
+
+</div>
+
+<script src="cau-hinh.js"></script>
+<script src="goi-may-chu.js"></script>
+<script src="trungtam-cau-hinh.js"></script>
+<script src="thanh-menu.js"></script>
+<script>
+if (typeof URL_API === 'undefined' || typeof TOKEN_API === 'undefined' || !URL_API) {
+  window.URL_API = window.URL_API || ''; window.TOKEN_API = window.TOKEN_API || '';
+  document.body.insertAdjacentHTML('afterbegin', '<div style="background:#b71c1c;color:#fff;padding:14px;font-weight:bold;text-align:center">' +
+    'Trang chưa nối được máy chủ: không đọc được tệp cau-hinh.js. Tải lại trang. Vẫn thấy dòng này thì báo quản trị.</div>');
+}
+
+var $ = function (id) { return document.getElementById(id); };
+var KHOA_PHIEN = 'phien_ds_v3';     // CHUNG với Trang chủ / danh sách / dữ liệu tuyển
+function layPhien() { try { return localStorage.getItem(KHOA_PHIEN) || ''; } catch (e) { return ''; } }
+function datPhien(p) { try { p ? localStorage.setItem(KHOA_PHIEN, p) : localStorage.removeItem(KHOA_PHIEN); } catch (e) {} }
+function thoat(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function cauLoi(e) { return ((e && e.message) || 'Không nối được máy chủ.') + ' Kiểm tra mạng rồi bấm lại.'; }
+function hien(id) { ['man_dn', 'man_chinh'].forEach(function (i) { $(i).classList.add('an'); }); $(id).classList.remove('an'); }
+function maYC() { return 'qt' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+
+function goiAPI(body) {
+  var b = body || {};
+  b.token = TOKEN_API;
+  if (!b.phien) b.phien = layPhien();
+  var goi = typeof goiMayChu_ === 'function' ? goiMayChu_(b)
+    : fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) })
+        .then(function (r) { return r.json(); });
+  return goi.then(function (kq) {
+    if (kq && kq.ma === 'HET_PHIEN') { datPhien(''); veManDangNhap('Phiên đăng nhập đã hết. Xin đăng nhập lại.'); }
+    return kq;
+  });
+}
+
+// ---------- ngày ----------
+function homNay() {
+  var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function ngayVN(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (iso || ''); }
+function congNgay(iso, n) {
+  var t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n);
+  return t.toISOString().substring(0, 10);
+}
+function soNgay(tu, den) { return Math.round((new Date(den + 'T00:00:00Z') - new Date(tu + 'T00:00:00Z')) / 86400000) + 1; }
+
+// ============================================================
+// ĐĂNG NHẬP
+// ============================================================
+function veManDangNhap(loi) {
+  $('dn_loi').textContent = loi || '';
+  $('dn_loi').classList.toggle('an', !loi);
+  $('dn_mk').value = '';
+  hien('man_dn');
+}
+$('nut_dn').addEventListener('click', function () {
+  var cccd = ($('dn_cccd').value || '').replace(/\D/g, ''), mk = $('dn_mk').value || '';
+  if (cccd.length !== 12) { veManDangNhap('Số căn cước phải đủ 12 chữ số (đang có ' + cccd.length + ').'); return; }
+  if (!mk) { veManDangNhap('Chưa nhập mật khẩu.'); return; }
+  var n = this; n.disabled = true; n.textContent = 'Đang kiểm tra…';
+  goiAPI({ hanh_dong: 'dang_nhap', so_cccd: cccd, mat_khau: mk, phien: '-' })
+    .then(function (kq) {
+      if (kq && kq.ok) { datPhien(kq.phien); hien('man_chinh'); $('o_tim').focus(); return; }
+      veManDangNhap((kq && kq.loi) || 'Không đăng nhập được.');
+    }, function (e) { veManDangNhap(cauLoi(e)); })
+    .then(function () { n.disabled = false; n.textContent = 'Đăng nhập'; });
+});
+$('dn_mk').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('nut_dn').click(); });
+
+// ============================================================
+// TÌM
+// ============================================================
+var DS = [], tuKhoa = '';
+function baoLoi(id, cau) { $(id).textContent = cau || ''; $(id).classList.toggle('an', !cau); }
+
+function tim(giuBao) {
+  var q = ($('o_tim').value || '').trim();
+  baoLoi('tim_loi', '');
+  if (!giuBao) $('bao_xong').classList.add('an');
+  if (!q) { baoLoi('tim_loi', 'Chưa gõ gì. Gõ số căn cước, số điện thoại hoặc tên rồi bấm Tìm.'); return; }
+  tuKhoa = q;
+  var n = $('nut_tim'); n.disabled = true; n.textContent = 'Đang tìm…';
+  goiAPI({ hanh_dong: 'qt_ll_tra', q: q }).then(function (kq) {
+    if (!kq || !kq.ok) { if (kq && kq.ma !== 'HET_PHIEN') baoLoi('tim_loi', (kq && kq.loi) || 'Không tìm được.'); return; }
+    DS = kq.ds || [];
+    veDS(kq);
+  }, function (e) { baoLoi('tim_loi', cauLoi(e)); })
+    .then(function () { n.disabled = false; n.textContent = '🔍 Tìm'; });
+}
+$('nut_tim').addEventListener('click', function () { tim(false); });
+$('o_tim').addEventListener('keydown', function (e) { if (e.key === 'Enter') tim(false); });
+
+function veDS(kq) {
+  var t = $('tom');
+  t.classList.remove('an');
+  if (!DS.length) {
+    t.textContent = 'Không thấy ai khớp "' + tuKhoa + '". Thử gõ số căn cước đủ 12 số, hoặc một phần tên.';
+    $('ds').innerHTML = '';
+    return;
+  }
+  t.textContent = 'Thấy ' + kq.tong + ' lần đi làm' + (kq.tong > DS.length ? ' — hiện ' + DS.length + ' lần mới nhất, gõ rõ hơn để thu hẹp' : '') + ':';
+  $('ds').innerHTML = DS.map(veThe).join('');
+}
+
+function veThe(l, i) {
+  var dang = l.trang_thai === 'dang_lam';
+  var ttChu = dang
+    ? '🟢 Đang làm từ ' + ngayVN(l.ngay_vao_lam) + (l.so_ngay ? ' (đến nay ' + l.so_ngay + ' ngày)' : '')
+    : '⚪ Đã nghỉ — làm từ ' + ngayVN(l.ngay_vao_lam) + ' đến ' + ngayVN(l.ngay_nghi) + (l.so_ngay ? ' (' + l.so_ngay + ' ngày)' : '');
+  var h = '<div class="the ' + (dang ? 'dang' : 'nghi') + '" id="the_' + i + '">' +
+    '<div class="ten">' + thoat(l.ho_ten) + '</div>' +
+    '<div class="dong mo">' + [l.ngay_sinh ? 'Sinh ' + thoat(l.ngay_sinh) : '', l.sdt ? '☎ ' + thoat(l.sdt) : '',
+      l.cccd4 ? 'Căn cước ' + thoat(l.cccd4) : ''].filter(String).join(' · ') + '</div>' +
+    '<div class="dong">🏭 ' + thoat(l.ten_cong_ty) + (l.ca ? ' · ' + thoat(l.ca) : '') +
+      (l.nguoi_tuyen ? ' · <b>' + thoat(l.nguoi_tuyen) + '</b> tuyển' : '') + '</div>' +
+    '<div class="tt">' + ttChu + '</div>' +
+    (!dang && l.ly_do_nghi ? '<div class="dong mo">Lý do: ' + thoat(l.ly_do_nghi) + '</div>' : '') +
+    (l.nhan_qs ? '<div class="dong mo">📊 ' + thoat(l.nhan_qs) + '</div>' : '') +
+    (l.de_xuat ? '<div class="dong mo">📝 Người tuyển đã báo nghỉ, chờ người báo quân số xác nhận: ' + thoat(l.de_xuat) + '</div>' : '') +
+    '<div class="hang-nut">' + (dang
+      ? '<button type="button" class="nut" data-viec="mo_nghi" data-i="' + i + '">✅ Ghi là đã nghỉ</button>'
+      : '<button type="button" class="nut phu" data-viec="mo_lam" data-i="' + i + '">↩ Cho đi làm lại</button>') + '</div>' +
+    '<div class="hop-sua an" id="hop_' + i + '"></div>' +
+    '</div>';
+  return h;
+}
+
+// ============================================================
+// GHI NGHỈ / CHO ĐI LÀM LẠI
+// ============================================================
+function dongHop() { DS.forEach(function (_, i) { var h = $('hop_' + i); if (h) { h.classList.add('an'); h.innerHTML = ''; } }); }
+
+function moNghi(i) {
+  var l = DS[i], hop = $('hop_' + i), hn = homNay();
+  dongHop();
+  hop.innerHTML =
+    '<label class="o">Ngày làm cuối cùng<input type="date" id="ngay_' + i + '" min="' + l.ngay_vao_lam + '" max="' + hn + '" value="' + hn + '"></label>' +
+    '<label class="o">Hoặc gõ số ngày đã làm (máy tự tính ngày làm cuối)<input id="songay_' + i + '" inputmode="numeric" placeholder="VD: 5"></label>' +
+    '<div class="nhac" id="tinh_' + i + '"></div>' +
+    (l.qs === 'co_ten' ? '<div class="nhac">📊 Người này còn tên trong báo cáo quân số. Máy sẽ bỏ tên ra, <b>tổng quân số giữ nguyên</b>. ' +
+      'Lần báo tới, người báo quân số trừ 1 người ở ô 🔢 như mọi người nghỉ khác.</div>' : '') +
+    '<label class="o">Lý do (không bắt buộc)<input id="lydo_' + i + '" placeholder="VD: tự nghỉ, không báo"></label>' +
+    '<div class="loi an" id="loi_' + i + '"></div>' +
+    '<div class="hang-nut"><button type="button" class="nut phu" data-viec="thoi" data-i="' + i + '">Thôi</button>' +
+    '<button type="button" class="nut" data-viec="ghi_nghi" data-i="' + i + '" id="ghi_' + i + '">✅ Ghi đã nghỉ</button></div>';
+  hop.classList.remove('an');
+  var capNhat = function () {
+    var d = $('ngay_' + i).value, ok = d && d >= l.ngay_vao_lam && d <= hn;
+    $('tinh_' + i).textContent = ok ? 'Làm từ ' + ngayVN(l.ngay_vao_lam) + ' đến ' + ngayVN(d) + ' = ' + soNgay(l.ngay_vao_lam, d) + ' ngày.'
+      : 'Ngày làm cuối phải từ ' + ngayVN(l.ngay_vao_lam) + ' đến hôm nay.';
+    $('ghi_' + i).disabled = !ok;
+    $('ghi_' + i).textContent = ok ? '✅ Ghi đã nghỉ (làm đến ' + ngayVN(d) + ')' : '✅ Ghi đã nghỉ';
+  };
+  $('ngay_' + i).addEventListener('input', function () { $('songay_' + i).value = ''; capNhat(); });
+  $('songay_' + i).addEventListener('input', function () {
+    var n = parseInt(this.value.replace(/\D/g, ''), 10);
+    if (n > 0) {
+      var d = congNgay(l.ngay_vao_lam, n - 1);
+      $('ngay_' + i).value = d > hn ? hn : d;
+    }
+    capNhat();
+  });
+  capNhat();
+}
+
+function moLamLai(i) {
+  var l = DS[i], hop = $('hop_' + i);
+  dongHop();
+  hop.innerHTML = '<div class="nhac">Ghi nghỉ nhầm? Bấm nút xanh để <b>' + thoat(l.ho_ten) + '</b> thành <b>đang làm</b> lại ở ' +
+    thoat(l.ten_cong_ty) + ' từ ' + ngayVN(l.ngay_vao_lam) + '.</div>' +
+    '<div class="loi an" id="loi_' + i + '"></div>' +
+    '<div class="hang-nut"><button type="button" class="nut phu" data-viec="thoi" data-i="' + i + '">Thôi</button>' +
+    '<button type="button" class="nut" data-viec="ghi_lam" data-i="' + i + '" id="ghi_' + i + '">↩ Cho đi làm lại</button></div>';
+  hop.classList.remove('an');
+}
+
+function guiSua(i, body, cauXong) {
+  var n = $('ghi_' + i), chuCu = n.textContent;
+  n.disabled = true; n.textContent = 'Đang ghi…';
+  baoLoi('loi_' + i, '');
+  body.hanh_dong = 'qt_ll_sua'; body.ma_yeu_cau = maYC();
+  goiAPI(body).then(function (kq) {
+    if (!kq || !kq.ok) {
+      if (kq && kq.ma !== 'HET_PHIEN') baoLoi('loi_' + i, (kq && kq.loi) || 'Chưa ghi được.');
+      n.disabled = false; n.textContent = chuCu;
+      return;
+    }
+    veXong(cauXong + (kq.cau ? '\n' + kq.cau : ''), kq.ma_hoan_tac);
+    tim(true);
+  }, function (e) {
+    baoLoi('loi_' + i, 'Chưa chắc đã ghi: ' + cauLoi(e) + ' Bấm Tìm để xem đã đổi chưa rồi mới bấm lại.');
+    n.disabled = false; n.textContent = chuCu;
+  });
+}
+
+function veXong(cau, maHoan) {
+  var b = $('bao_xong');
+  b.innerHTML = '✅ ' + thoat(cau) + (maHoan ? '<button type="button" class="nut phu" id="nut_hoan" data-hoan="' + thoat(maHoan) + '">↶ Hoàn tác (trả lại như trước)</button>' : '');
+  b.classList.remove('an');
+  b.scrollIntoView({ block: 'nearest' });
+}
+
+function hoanTac(nut) {
+  nut.disabled = true; nut.textContent = 'Đang hoàn tác…';
+  goiAPI({ hanh_dong: 'qt_ll_sua', viec: 'hoan_tac', ma_hoan_tac: nut.getAttribute('data-hoan'), ma_yeu_cau: maYC() }).then(function (kq) {
+    if (!kq || !kq.ok) {
+      if (kq && kq.ma !== 'HET_PHIEN') { nut.disabled = false; nut.textContent = '↶ Hoàn tác (trả lại như trước)'; baoLoi('tim_loi', (kq && kq.loi) || 'Chưa hoàn tác được.'); }
+      return;
+    }
+    veXong('Đã hoàn tác: ' + kq.dong.ho_ten + ' về lại như trước khi sửa.', '');
+    tim(true);
+  }, function (e) {
+    nut.disabled = false; nut.textContent = '↶ Hoàn tác (trả lại như trước)';
+    baoLoi('tim_loi', 'Chưa chắc đã hoàn tác: ' + cauLoi(e) + ' Bấm Tìm để xem.');
+  });
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('button');
+  if (!b) return;
+  if (b.id === 'nut_hoan') { hoanTac(b); return; }
+  var v = b.getAttribute('data-viec'), i = Number(b.getAttribute('data-i'));
+  if (!v || !DS[i]) return;
+  var l = DS[i];
+  if (v === 'mo_nghi') moNghi(i);
+  else if (v === 'mo_lam') moLamLai(i);
+  else if (v === 'thoi') dongHop();
+  else if (v === 'ghi_nghi') {
+    var d = $('ngay_' + i).value;
+    guiSua(i, { viec: 'nghi', ma_lam: l.ma_lam, ngay_nghi: d, ly_do: $('lydo_' + i).value },
+      'Đã ghi ' + l.ho_ten + ' nghỉ ở ' + l.ten_cong_ty + ', làm đến ' + ngayVN(d) + ' (' + soNgay(l.ngay_vao_lam, d) + ' ngày). Giờ đăng ký lại được.');
+  } else if (v === 'ghi_lam') {
+    guiSua(i, { viec: 'lam_lai', ma_lam: l.ma_lam }, 'Đã cho ' + l.ho_ten + ' đi làm lại ở ' + l.ten_cong_ty + '.');
+  }
+});
+
+// ---------- mở trang ----------
+if (layPhien()) { hien('man_chinh'); try { var q0 = new URLSearchParams(location.search).get('q'); if (q0) { $('o_tim').value = q0; tim(false); } } catch (e) {} }
+else veManDangNhap('');
+</script>
+</body>
+</html>

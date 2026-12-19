@@ -57,7 +57,9 @@ var VP_MENU = [
   { id: 'quan_tri', ten: 'Quản trị', bt: '⚙️', ghi: 'Bảng nhà máy: bật / tắt tuyển, người đón — quản trị và trưởng nhóm (nhà máy đội mình). '
     + 'Thêm nhà máy, tài khoản: chỉ quản trị.', viec: [
     { id: 'quan_ly_nha_may', ten: 'Nhà máy', bt: '🏭', mt: 'Bật / tắt tuyển · người đón · thêm, sửa nhà máy', can: 'quan_ly_nm' },
-    { id: 'tai_khoan_quyen', ten: 'Tài khoản & quyền', bt: '🛡️', mt: 'Thêm · sửa · khoá tài khoản · đặt lại mật khẩu', can: 'quan_tri' }] }
+    { id: 'tai_khoan_quyen', ten: 'Tài khoản & quyền', bt: '🛡️', mt: 'Thêm · sửa · khoá tài khoản · đặt lại mật khẩu', can: 'quan_tri' },
+    // 3.83 — người đã nghỉ mà hệ vẫn ghi đang làm (đăng ký lại bị chặn): quản trị ghi nghỉ / cho đi làm lại / hoàn tác
+    { id: 'sua_tinh_trang', ten: 'Sửa tình trạng đi làm', bt: '🩹', mt: 'Ghi đã nghỉ · cho đi làm lại', cu: 'tinhtranglam.html', can: 'quan_tri' }] }
 ];
 var VP_KHOA_VE = 'phien_ds_v3';   // CHUNG vé với trang chủ + các trang có đăng nhập
 

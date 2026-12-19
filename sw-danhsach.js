@@ -39,7 +39,8 @@
 //       kết nối cú ghi (keepalive) — đổi BAN để máy đã cài bỏ bản cũ.
 // 3.82: quanso.html — khối 🔢 gõ tên người còn ở khối 📋 / mục Mới thì nhắc + nút chuyển một chạm (sổ biết người đó nghỉ) — đổi BAN.
 // 3.82.1: quanso.html — câu nhắc / báo lỗi viết lại dễ hiểu — đổi BAN.
-var BAN = 'ds-3.82.1';
+// 3.83: thanh-menu.js thêm việc 🩹 Sửa tình trạng đi làm (quản trị), goi-may-chu.js thêm qt_ll_tra vào cú chỉ đọc — đổi BAN.
+var BAN = 'ds-3.83.0';
 var TEP = ['danhsach.html', 'trangchu.html', 'phancong.html', 'quanso.html',
            'cau-hinh.js', 'goi-may-chu.js', 'goi-dau.js', 'ngoai-zalo.js', 'vanphong.js', 'vanphong.css', 'thanh-menu.js',
            'bang-chung.js',

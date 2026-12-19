@@ -20,6 +20,8 @@ var GOI_CHI_DOC = ['danh_sach_cong_ty', 'kiem_tra', 'tra_cuu_don', 'cong_ty_cua_
                    'qs_don_vi', 'qs_mo', 'qs_xem_truoc', 'qs_trang_thai_gui', 'qs_tong_hop',
                    // 3.33 — trang dữ liệu tuyển. dlt_dang_ky_lai là cú GHI, dlt_xuat ghi vết: không thêm vào đây.
                    'dlt_mo', 'dlt_kiem',
+                   // 3.83 — 🩹 Sửa tình trạng đi làm: cú tra chỉ đọc. qt_ll_sua là cú GHI: không thêm vào đây.
+                   'qt_ll_tra',
                    // 3.36 — gói đầu của trang chủ: chỉ đọc (lan_mo_cuoi là vết, ghi lại vô hại)
                    'goi_dau',
                    // 3.64 — mục 🏢 Công ty công khai của khung Văn phòng: chỉ đọc hai tab, không ghi gì
