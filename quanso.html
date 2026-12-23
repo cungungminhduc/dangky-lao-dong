@@ -201,10 +201,11 @@
   .xem-tin{margin-top:8px;padding:10px 11px;border-radius:9px;background:#fafbfc;border:1px solid var(--vien);
     font:12.5px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;color:#2a3540}
   .cb{display:flex;gap:8px;align-items:flex-start;margin-top:6px;padding:8px 10px;border-radius:9px;background:var(--vang-nhat);
-    border:1px solid var(--vang-vien);font-size:13px;color:#6b4e00;cursor:pointer}
+    border:1px solid var(--vang-vien);font-size:16px;color:#6b4e00;cursor:pointer}
   .cb input{margin-top:3px;width:18px;height:18px;flex:none}
   .cb.da{background:#f6f7f8;border-color:var(--vien);color:#56606b}
-  .ds-loi{margin-top:6px;padding:8px 10px;border-radius:9px;background:var(--do-nhat);color:#8a1c13;font-size:13px;white-space:pre-line}
+  .ds-loi{margin-top:6px;padding:8px 10px;border-radius:9px;background:var(--do-nhat);color:#8a1c13;font-size:16px;white-space:pre-line}
+  .ds-loi .nut-chuyen{display:block;width:100%;min-height:48px;margin:8px 0;font-size:16px}
 
   .kq{margin:10px 14px 0;padding:12px 13px;border-radius:12px;background:var(--the);border:1px solid var(--vien)}
   .kq .dong{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -1483,7 +1484,7 @@ function tenGoNg(s) {
 function viecCuaBienNg(ma) { var p = String(ma).split('_'); return p[0] === 'bd' ? p[1] : (p[0] === 'dll' ? 'lam' : p[0]); }
 /**
  * 3.82 — dòng gõ tay có phải người tên `ten` không — CÙNG luật khopTenGoQS_ máy chủ: đúng tên theo tenGoNg, hoặc dòng BẮT ĐẦU bằng
- * đủ họ tên rồi tới số / dấu (không phải chữ): "Lý Văn Chiến 11/7/2008 0353…(Mai A)". "Nguyễn Thị" không khớp "Nguyễn Thị Hoa".
+ * đủ họ tên rồi tới số / dấu (không phải chữ): "Người A 11/7/2000 0900000000…(Người B)". "Nguyễn Thị" không khớp "Nguyễn Thị Hoa".
  */
 function khopGoNg(dong, ten) {
   var kt = boDauNg(ten), day = boDauNg(dong);
@@ -1493,7 +1494,7 @@ function khopGoNg(dong, ten) {
 /**
  * Dòng gõ ở khối 🔢 mà tên trùng người CÓ TÊN trong danh sách → [{ ma, i (thứ tự dòng có chữ), dong, ai: [người] }].
  * 3.82 — hoặc trùng người CHƯA CHỌN ở khối 📋 (cho) / mục 🆕 Mới (moi): gõ ở khối 🔢 thì số trừ đúng mà sổ không biết người đó nghỉ →
- * họ mãi "Đang làm", không đăng ký lại được (ca thật Sơn Cốc Đúc 18/11/2026).
+ * họ mãi "Đang làm", không đăng ký lại được (ca thật Người A 18/11/2026).
  */
 function trungKhacNg(u) {
   var ng = u.ng, ra = [], tn = u.theo_nguoi, mn = moiCuaDV(u);
@@ -1505,7 +1506,9 @@ function trungKhacNg(u) {
       var ai = ng.nen.filter(khop);
       if (ai.length) { ra.push({ ma: b.ma, i: i, dong: dong.trim(), ai: ai }); return; }
       var c = cho.filter(khop), m = moi.filter(khop);
-      if (c.length || m.length) ra.push({ ma: b.ma, i: i, dong: dong.trim(), ai: [], cho: c, moi: m });
+      if (c.length || m.length) { ra.push({ ma: b.ma, i: i, dong: dong.trim(), ai: [], cho: c, moi: m }); return; }
+      var kia = keoCua(u).filter(khop);                                        // 3.85 — đang được đếm ở ca kia: báo ở ca đó
+      if (kia.length) ra.push({ ma: b.ma, i: i, dong: dong.trim(), ai: [], kia: kia });
     });
   });
   return ra;
@@ -1530,10 +1533,17 @@ function veTrungKhacNg(u) {
   var el = $('ng_khac_trung');
   if (!el) return;
   el.innerHTML = trungKhacNg(u).map(function (t) {
+    if (t.kia) {
+      return '<div class="canh-ten">⚠ Dòng "' + thoat(t.dong) + '": ' + thoat(t.kia[0].ho_ten) + ' đang được đếm ở ' + thoat(t.kia[0].ten_ca) +
+             '. Gõ ở đây là trừ nhầm người của ca này. Đúng người này thì xoá dòng này rồi báo ở ' + thoat(t.kia[0].ten_ca) + '.</div>';
+    }
     if (!t.ai.length) return veTrungChuaChonNg(t);
     var v = viecCuaBienNg(t.ma), p = t.ai[0];
     var cau = '⚠ Dòng "' + thoat(t.dong) + '" là người đã có tên trong danh sách bên dưới. Gõ ở ô 🔢 là máy trừ nhầm một người cũ khác.';
     if (t.ai.length > 1) return '<div class="canh-ten">' + cau + ' Có ' + t.ai.length + ' người tên này — chạm đúng người ở danh sách, rồi xoá dòng này.</div>';
+    if (p.da_sang) {
+      return '<div class="canh-ten">' + cau + ' ' + thoat(p.ho_ten) + ' đã sang ' + thoat(p.da_sang.ten_ca) + ', máy tự bớt tên ở ca này rồi — xoá dòng này, có việc gì thì báo ở ca đó.</div>';
+    }
     if (v === 'di' || v === 'nhan' || !maViecNg(v, p.tt)) {
       return '<div class="canh-ten">' + cau + ' ' + thoat(p.ho_ten) + ' (' + thoat(String(TEN_TT_NG[p.tt] || p.tt).toLowerCase()) +
              ') — chạm tên người đó ở danh sách để chọn, rồi xoá dòng này.</div>';
@@ -1656,7 +1666,7 @@ function veNguoi(u) {
            'chờ quản trị tải danh sách chuẩn lên.'
          : 'Người tới bằng đường ngoài hệ thống. Bắt buộc họ tên; chốt xong máy tạo lượt làm mới cho họ (vào làm ngày ' + ngayVN(luot.ngay) + ').') +
        '</div><div class="ng-them">' +
-       '<input id="ng_t_ten" placeholder="Họ tên, vd Đinh Văn Toàn" autocomplete="off"><input id="ng_t_ns" placeholder="Ngày sinh" autocomplete="off">' +
+       '<input id="ng_t_ten" placeholder="Họ tên, vd Nguyễn Văn A" autocomplete="off"><input id="ng_t_ns" placeholder="Ngày sinh" autocomplete="off">' +
        '<input id="ng_t_sdt" placeholder="SĐT" inputmode="tel" autocomplete="off"><input id="ng_t_cc" placeholder="Số CCCD (nếu có)" inputmode="numeric" autocomplete="off">' +
        '<input id="ng_t_nt" placeholder="Người tuyển" autocomplete="off"></div>' +
        '<div class="nho" id="ng_t_loi" style="color:#c0392b"></div><button type="button" class="nut-nho" id="ng_them">Thêm vào Mới</button></div>' +
@@ -1678,7 +1688,7 @@ function veKhacNg(u) {
   var h = '<div class="khoi" id="ng_khac"><h3>🔢 Người cũ chưa có tên — báo số hôm nay</h3><div class="ghi" id="ng_khac_tom"></div>' +
     '<div class="ghi">👉 Ô này CHỈ dành cho người cũ CHƯA có tên ở bên dưới. Ai nghỉ thì ghi tên, mỗi dòng một người.<br>' +
     '• Người có tên trong danh sách, ở 📋 hoặc ở mục 🆕 Mới → chạm tên người đó ở bên dưới, đừng gõ ở đây.<br>' +
-    '• Người đã nghỉ từ hôm trước → đừng gõ lại.</div><div id="ng_khac_trung"></div>';
+    '• Người đã báo nghỉ ở báo cáo trước → đừng gõ lại.</div><div id="ng_khac_trung"></div>';
   if (tn.kieu === 'soat' && tn.khac_nen_tay) {
     h += '<div class="ghi"><b>Đơn vị chưa từng báo — nhập tổng quân số đầu ngày một lần</b> (gồm cả người ở khối 📋). Phải khớp ' +
          'T + NP + KP + CV = Q.</div><div class="bon-so">' + ['t', 'q', 'np', 'kp', 'cv'].map(function (k) {
@@ -1776,7 +1786,7 @@ function veSoatNg(u) {
   var chua = dem[''] || 0, daChon = ds.length - chua;
   var h = '<div class="khoi"><h3>📋 Gợi ý tên từ tool · ' + ds.length + ' người</h3>';
   // 3.82 (anh chốt 10/12/2026) — NHẮC chọn dần: người chưa chọn thì sổ vẫn coi là Đang làm; ai đã nghỉ mà không được chọn ❌ thì
-  // sau này không đăng ký lại được (ca thật Sơn Cốc Đúc). Số vẫn đúng nhờ khối 🔢 — chỉ thiếu tên.
+  // sau này không đăng ký lại được (ca thật Người A). Số vẫn đúng nhờ khối 🔢 — chỉ thiếu tên.
   var nhac = chua ? '<div class="nhac-cho">⚠️ Còn <b>' + chua + ' người</b> chưa xác nhận. Chưa chọn thì máy vẫn coi họ <b>đang làm</b> — ai đã nghỉ ' +
     'sẽ <b>không đăng ký lại được</b>. Mỗi lần báo, chạm vài người: còn làm → "Đi làm", nghỉ rồi → "❌ Không còn làm ở đây".</div>' : '';
   if (!ng.soat_lam) {
@@ -1950,7 +1960,7 @@ function veDsNguoi(u) {
     if (tn.nhan.length || keoCua(u).length) {
       h += '<div class="nhan-nhom">↪️ Nhận từ ca khác</div>';
       tn.nhan.forEach(function (x) {
-        h += dongTick('nhan', x.ma_lam, !!ng.nhan[x.ma_lam], x.ho_ten, [x.nam_sinh, x.ten_ca ? 'nhận từ ' + x.ten_ca : 'ca kia báo chuyển sang',
+        h += dongTick('nhan', x.ma_lam, !!ng.nhan[x.ma_lam], x.ho_ten, [x.nam_sinh, x.ten_ca ? 'nhận từ ' + x.ten_ca : (x.tra_lai ? 'ca kia nhận nhầm, trả lại ca này' : 'ca kia báo chuyển sang'),
                                                                           TEN_TT_NG[x.tt].toLowerCase()].filter(String).join(' · '));
       });
       keoTich.forEach(function (x) { h += dongKeo(u, x); });
@@ -2026,36 +2036,39 @@ function veThanhNguoi(u) {
 }
 
 // ---------- bấm / gõ ----------
+/**
+ * 3.72 — chuyển một dòng gõ tay ở khối 🔢 sang người có tên: bỏ dòng thứ iD, số −1, chọn việc cho người đó (hoàn tác được). Trả false = không hợp.
+ * 3.82 — loaiC: '' người có tên · soat người chưa chọn ở khối 📋 (chọn hôm qua Đi làm + việc hôm nay) · moi người ở mục Mới (🚪 Nghỉ việc)
+ */
+function chuyenNg(u, maB, iD, maL, loaiC) {
+  var ng = u.ng, vc = viecCuaBienNg(maB);
+  var pn = loaiC ? null : nguoiNen(u, maL);
+  var pk = loaiC === 'soat' ? (u.theo_nguoi.soat || []).filter(function (x) { return x.ma_lam === maL; })[0]
+         : (loaiC === 'moi' ? moiCuaDV(u).filter(function (x) { return x.ma_lam === maL; })[0] : null);
+  if (loaiC === 'soat' ? (!pk || !maViecNg(vc, 'lam')) : (loaiC === 'moi' ? (!pk || vc !== 'nv') : (!pn || !maViecNg(vc, pn.tt)))) return false;
+  var n = -1, bo = '';
+  ng.khac_ct[maB] = String(ng.khac_ct[maB] || '').split('\n').filter(function (x) {
+    if (!x.trim()) return true;
+    n++;
+    if (n === iD) { bo = x.trim(); return false; }
+    return true;
+  }).join('\n');
+  var soC = String(ng.khac_so[maB] || '').trim(), tru = /^\d+$/.test(soC) && Number(soC) > 0;
+  chupNg(u, (pn || pk).ho_ten + ' → ' + (loaiC === 'moi' ? TEN_BO_MOI.nghi + ' (mục Mới)' : (loaiC === 'soat' ? 'hôm qua Đi làm, hôm nay ' : '') +
+         TEN_VIEC_NG[vc]) + ' (chuyển từ khối 🔢)', { ma: maB, dong: bo, tru: tru });
+  if (tru) ng.khac_so[maB] = Number(soC) > 1 ? String(Number(soC) - 1) : '';
+  if (loaiC === 'soat') { ng.soat[maL] = 'lam'; apSoatNg(u); ng.viec[maL] = vc; delete ng.sang_ca[maL]; }
+  else if (loaiC === 'moi') { ng.bo_moi[maL] = 'nghi'; delete ng.moi[maL]; }
+  else { ng.viec[pn.ma_lam] = vc; delete ng.sang_ca[pn.ma_lam]; }
+  veNguoi(u); return true;
+}
 function bamNguoi(u, e) {
   var ng = u.ng, b = e.target.closest('button');
   if (!b) return;
   var d = b.dataset;
   // 3.58 — soát lần đầu: chạm tên mở hàng lựa chọn; chọn xong danh sách có tên + khối 🔢 tính lại ngay
   if (d.ngSoatMo) { ng.mo = ng.mo === 'soat:' + d.ngSoatMo ? '' : 'soat:' + d.ngSoatMo; veDsNguoi(u); return; }
-  // 3.72 — chuyển một dòng gõ tay ở khối 🔢 sang người có tên: bỏ dòng, số −1, chọn việc cho người đó (hoàn tác được)
-  if (d.ngChuyen) {
-    // 3.82 — loai: '' người có tên · soat người chưa chọn ở khối 📋 (chọn hôm qua Đi làm + việc hôm nay) · moi người ở mục Mới (🚪 Nghỉ việc)
-    var pc = d.ngChuyen.split('|'), maB = pc[0], iD = Number(pc[1]), maL = pc.slice(2).join('|'), vc = viecCuaBienNg(maB);
-    var loaiC = d.ngChuyenLoai || '', pn = loaiC ? null : nguoiNen(u, maL);
-    var pk = loaiC === 'soat' ? (u.theo_nguoi.soat || []).filter(function (x) { return x.ma_lam === maL; })[0]
-           : (loaiC === 'moi' ? moiCuaDV(u).filter(function (x) { return x.ma_lam === maL; })[0] : null);
-    if (loaiC === 'soat' ? (!pk || !maViecNg(vc, 'lam')) : (loaiC === 'moi' ? (!pk || vc !== 'nv') : (!pn || !maViecNg(vc, pn.tt)))) return;
-    var n = -1, bo = '';
-    ng.khac_ct[maB] = String(ng.khac_ct[maB] || '').split('\n').filter(function (x) {
-      if (!x.trim()) return true;
-      n++;
-      if (n === iD) { bo = x.trim(); return false; }
-      return true;
-    }).join('\n');
-    var soC = String(ng.khac_so[maB] || '').trim(), tru = /^\d+$/.test(soC) && Number(soC) > 0;
-    chupNg(u, (pn || pk).ho_ten + ' → ' + (loaiC === 'moi' ? TEN_BO_MOI.nghi + ' (mục Mới)' : (loaiC === 'soat' ? 'hôm qua Đi làm, hôm nay ' : '') +
-           TEN_VIEC_NG[vc]) + ' (chuyển từ khối 🔢)', { ma: maB, dong: bo, tru: tru });
-    if (tru) ng.khac_so[maB] = Number(soC) > 1 ? String(Number(soC) - 1) : '';
-    if (loaiC === 'soat') { ng.soat[maL] = 'lam'; apSoatNg(u); ng.viec[maL] = vc; delete ng.sang_ca[maL]; }
-    else if (loaiC === 'moi') { ng.bo_moi[maL] = 'nghi'; delete ng.moi[maL]; }
-    else { ng.viec[pn.ma_lam] = vc; delete ng.sang_ca[pn.ma_lam]; }
-    veNguoi(u); return;
-  }
+  if (d.ngChuyen) { var pc = d.ngChuyen.split('|'); chuyenNg(u, pc[0], Number(pc[1]), pc.slice(2).join('|'), d.ngChuyenLoai || ''); return; }
   if (d.ngSoat !== undefined && d.ngSid) {
     var ps = u.theo_nguoi.soat.filter(function (x) { return x.ma_lam === d.ngSid; })[0];
     chupNg(u, ps.ho_ten + ' → ' + TEN_SOAT_NG[d.ngSoat]);
@@ -2258,6 +2271,13 @@ function moDuyet() {
 }
 $('dy_noi').addEventListener('click', function (e) {
   if (e.target.id === 'dy_thu_lai') { e.preventDefault(); moDuyet(); return; }
+  // 3.85 — dòng ô 🔢 bị chặn: đổi sang chạm tên rồi mở lại màn nhập, người báo thấy việc vừa đổi và nút ↩ Hoàn tác
+  var cn = e.target.closest('[data-dy-chuyen]');
+  if (cn) {
+    var pc = cn.getAttribute('data-dy-chuyen').split('|'), iu = Number(pc[0]);
+    if (!chuyenNg(luot.dv[iu], pc[1], Number(pc[2]), pc.slice(3).join('|'), '')) alert('Chưa chuyển được. Bấm Sửa, xoá dòng đó rồi chạm tên người này ở danh sách.');
+    moDonVi(iu); return;
+  }
   var s = e.target.closest('[data-sua]');
   if (s) { moDonVi(Number(s.getAttribute('data-sua'))); return; }
   var tai = e.target.closest('[data-tai-lai]');
@@ -2272,6 +2292,14 @@ $('dy_noi').addEventListener('change', function (e) {
   capNhatNutGui();
 });
 
+/** 3.85 — các câu lỗi của một đơn vị ở bảng duyệt; lỗi có `chuyen` (dòng ô 🔢 là người đang có tên) kèm nút 👉 một chạm. */
+function veLoiDuyet(ds, i) {
+  return '<div class="ds-loi">' + ds.map(function (l) {
+    var c = l.chuyen;
+    return '⛔ ' + thoat(l.loi) + (c ? '<button type="button" class="nut-nho chinh nut-chuyen" data-dy-chuyen="' + thoat(i + '|' + c.ma + '|' + c.i + '|' + c.ma_lam) +
+           '">👉 Báo "' + thoat(c.viec) + '" cho ' + thoat(c.ho_ten) + ' ở danh sách</button>' : '');
+  }).join('\n') + '</div>';
+}
 function veDuyet() {
   var kq = duyet.kq, h = '';
   if (!kq.nhom_nhan.ok) h += '<div class="loi">⛔ ' + thoat(kq.nhom_nhan.loi) + '</div>';
@@ -2284,7 +2312,7 @@ function veDuyet() {
       h += '<div class="ds-loi">' + thoat(d.xung_dot.loi) + '</div>' +
            '<button type="button" class="nut-nho chinh" data-tai-lai="' + i + '">Tải bản mới của đơn vị này</button>';
     }
-    if (d.loi.length) h += '<div class="ds-loi">⛔ ' + d.loi.map(function (l) { return thoat(l.loi); }).join('\n⛔ ') + '</div>';
+    if (d.loi.length) h += veLoiDuyet(d.loi, i);
     if (d.cuoi) {
       var ps = [];
       luot.bien.forEach(function (b) { var s = Number(d.so[b.ma]) || 0; if (s) ps.push(thoat(b.nhan) + ' ' + s); });

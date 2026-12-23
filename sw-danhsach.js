@@ -41,7 +41,8 @@
 // 3.82.1: quanso.html — câu nhắc / báo lỗi viết lại dễ hiểu — đổi BAN.
 // 3.83: thanh-menu.js thêm việc 🩹 Sửa tình trạng đi làm (quản trị), goi-may-chu.js thêm qt_ll_tra vào cú chỉ đọc — đổi BAN.
 // 3.84: quanso.html — mở nháp / đính chính mà có đề nghị nghỉ chưa trả lời thì được hỏi trước khi gửi — đổi BAN.
-var BAN = 'ds-3.84.0';
+// 3.85: quanso.html — dòng ô 🔢 chắc là người đang có tên thì bị chặn, bảng duyệt có nút 👉 chuyển sang chạm tên — đổi BAN.
+var BAN = 'ds-3.85.0';
 var TEP = ['danhsach.html', 'trangchu.html', 'phancong.html', 'quanso.html',
            'cau-hinh.js', 'goi-may-chu.js', 'goi-dau.js', 'ngoai-zalo.js', 'vanphong.js', 'vanphong.css', 'thanh-menu.js',
            'bang-chung.js',

@@ -306,6 +306,8 @@ function hoanTac(nut) {
   nut.disabled = true; nut.textContent = 'Đang hoàn tác…';
   goiAPI({ hanh_dong: 'qt_ll_sua', viec: 'hoan_tac', ma_hoan_tac: nut.getAttribute('data-hoan'), ma_yeu_cau: maYC() }).then(function (kq) {
     if (!kq || !kq.ok) {
+      // 3.85 — máy chủ nói hết dùng được thì cất nút, chỉ để lại câu nói cách làm tiếp
+      if (kq && /^(CO_BC_MOI|HET_HOAN_TAC|DA_DOI)$/.test(kq.ma)) { nut.remove(); baoLoi('tim_loi', kq.loi); $('tim_loi').scrollIntoView({ block: 'nearest' }); return; }
       if (kq && kq.ma !== 'HET_PHIEN') { nut.disabled = false; nut.textContent = '↶ Hoàn tác (trả lại như trước)'; baoLoi('tim_loi', (kq && kq.loi) || 'Chưa hoàn tác được.'); }
       return;
     }
