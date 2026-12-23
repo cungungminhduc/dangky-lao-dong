@@ -301,7 +301,7 @@
   </div>
   <div class="o">
     <div class="nhan">Số căn cước của bạn (12 số)</div>
-    <input id="dn_cccd" inputmode="numeric" maxlength="12" autocomplete="username" placeholder="Ví dụ 024303008090">
+    <input id="dn_cccd" inputmode="numeric" maxlength="12" autocomplete="username" placeholder="12 số trên thẻ căn cước">
     <div class="nhan">Mật khẩu</div>
     <div class="mk-o">
       <input id="dn_mk" type="password" autocomplete="current-password" placeholder="Mật khẩu được cấp">
@@ -1443,6 +1443,9 @@ function khoiTaoNguoi(u) {
     ng.thong_bao = dl.theo_nguoi ? 'Có nháp cũ nhưng đơn vị đã được chốt lại sau đó — nháp KHÔNG được áp, đang hiện bản mới nhất.'
                                  : 'Đơn vị này nay báo theo người — nháp gõ số cũ không áp được.';
   } else if (u.nhap && u.nhap.loi_doc) ng.thong_bao = u.nhap.loi_doc;
+  // 3.84 — mở nháp / mở lại bản đã gửi mà có đề nghị nghỉ chưa chọn: chưa ai trả lời → không khai "đã xem", máy chủ hỏi trước khi gửi
+  ng.dx_chua_hoi = {};
+  if (tn.da_chon || nguonNhap) tn.nen.forEach(function (p) { if (p.de_xuat && !ng.viec[p.ma_lam]) ng.dx_chua_hoi[p.ma_lam] = true; });
   apDaSang(u);
 }
 
@@ -1588,7 +1591,7 @@ function yeuCauNguoi(u) {
                          nhan: tn.nhan.concat(keoCua(u)).filter(function (x) { return ng.nhan[x.ma_lam]; }).map(function (x) { return x.ma_lam; }),
                          them: ng.them.filter(function (t) { return String(t.ho_ten || '').trim(); }),
                          da_xem: tn.moi.filter(function (x) { return x.goi_y; }).concat(tn.nhan).map(function (x) { return x.ma_lam; }),
-                         de_xuat_da_xem: ng.nen.filter(function (p) { return p.de_xuat; }).map(function (p) { return p.ma_lam; }) } };
+                         de_xuat_da_xem: ng.nen.filter(function (p) { return p.de_xuat && !(ng.dx_chua_hoi || {})[p.ma_lam]; }).map(function (p) { return p.ma_lam; }) } };
   // 3.58 — một phần: lựa chọn soát (đủ mọi người trong danh sách soát) · số + tên gõ cho người chưa có tên · nền tay
   if (coSoatNg(tn) || tn.kieu === 'soat') {
     y.theo_nguoi.soat = {};
