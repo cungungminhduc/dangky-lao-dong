@@ -281,7 +281,7 @@
     <div id="dnTDBao" class="bao do an"></div>
     <div class="chi">👉 <b>Kế toán, hành chính, quản trị:</b> đăng nhập bằng số CCCD và mật khẩu <b>công–lương</b> người quản trị cấp — không phải mật khẩu Trang chủ.</div>
     <label for="dnCccd">Số căn cước (CCCD)</label>
-    <input id="dnCccd" type="text" inputmode="numeric" autocomplete="username" maxlength="14" placeholder="Ví dụ 024303008090">
+    <input id="dnCccd" type="text" inputmode="numeric" autocomplete="username" maxlength="14" placeholder="12 số trên thẻ căn cước">
     <div class="loi-o an" id="loiCccd"></div>
     <label for="dnMk">Mật khẩu</label>
     <input id="dnMk" type="password" autocomplete="current-password">
@@ -534,7 +534,7 @@
 <script>
 var $ = function (id) { return document.getElementById(id); };
 var e = VePhieu.e, tien = VePhieu.tien;
-/** Che số CCCD nhà máy: ***4 số cuối của số gốc + (hồ sơ phụ ? ' (n)' : ''). Vd '004183003944(1)' → '***3944 (1)'. */
+/** Che số CCCD nhà máy: ***4 số cuối của số gốc + (hồ sơ phụ ? ' (n)' : ''). Vd '001000000001(1)' → '***0001 (1)'. */
 function cheNM(v) {
   var ma = DocFileLuong.chuanMaHoSo(v), g = DocFileLuong.gocHoSo(v);
   return '***' + (g || String(v == null ? '' : v)).slice(-4) + (g && ma.length > g.length ? ' ' + ma.slice(g.length) : '');

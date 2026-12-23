@@ -34,7 +34,7 @@
     return (s.length === 12 || s.length === 9) ? s : '';
   }
 
-  /** Như chuanMaHoSo_ của Code.gs: số giấy tờ chuẩn, có thể kèm đuôi (1), (2)… của hồ sơ phụ — "004183003944(1)". Sai thì ''. */
+  /** Như chuanMaHoSo_ của Code.gs: số giấy tờ chuẩn, có thể kèm đuôi (1), (2)… của hồ sơ phụ — "001000000001(1)". Sai thì ''. */
   function chuanMaHoSo(v) {
     var s = chuanSoGiayTo(v);
     if (s) return s;
@@ -459,7 +459,7 @@
         // 2.4.0 vé 03: báo vàng, không chặn — người này không có bảng công để ghép nên không có phiếu; thực lĩnh vẫn tính khi so dòng Tổng cộng
         var tlNgoai = so(o(bl, b, bBL.thuc_linh));
         ngoaiCC.push(tlNgoai === null || isNaN(tlNgoai) ? 0 : Math.round(tlNgoai));
-        var gocNgoai = gocHoSo(c), duoiNgoai = c.length > gocNgoai.length ? ' ' + c.slice(gocNgoai.length) : '';   // hồ sơ phụ: …3944 (1)
+        var gocNgoai = gocHoSo(c), duoiNgoai = c.length > gocNgoai.length ? ' ' + c.slice(gocNgoai.length) : '';   // hồ sơ phụ: …0001 (1)
         bao(tBL, tenO(b, bBL.cccd), 'Người ở dòng ' + b + ' bảng lương (CCCD …' + gocNgoai.slice(-4) + duoiNgoai + ') không có trong trang chấm công — vẫn nhận file, nhưng người này không có phiếu. Đúng thì kiểm số CCCD ở hai trang.');
         continue;
       }
