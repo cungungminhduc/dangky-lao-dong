@@ -295,7 +295,7 @@
   <div class="goi-y">👉 Gõ số căn cước và mật khẩu rồi bấm "Đăng nhập".</div>
   <div class="o">
     <div class="nhan">Số căn cước của bạn (12 số)</div>
-    <input id="dn_cccd" inputmode="numeric" maxlength="12" autocomplete="username" placeholder="Ví dụ 024303008090">
+    <input id="dn_cccd" inputmode="numeric" maxlength="12" autocomplete="username" placeholder="12 số trên thẻ căn cước">
     <div class="nhan">Mật khẩu</div>
     <div class="mk-o">
       <input id="dn_mk" type="password" autocomplete="current-password" placeholder="Mật khẩu được cấp">
@@ -682,7 +682,7 @@ Promise.resolve().then(khoiDong);
 //      số điện thoại / ngày sinh không bị Excel diễn giải lại.
 //
 // VÌ SAO PHẢI CHÉP DẠNG HTML CHỨ KHÔNG CHỈ TEXT: dán chuỗi ngăn bằng Tab vào Excel thì
-// Excel tự đoán kiểu từng ô — "024300009486" thành SỐ 24300009486 (mất mã tỉnh),
+// Excel tự đoán kiểu từng ô — "001000000001" thành SỐ 1000000001 (mất số 0 đầu),
 // "01/02/1998" thành ngày theo định dạng máy (có máy hiểu là 02/01). Chép kèm dạng
 // text/html có `mso-number-format:"\@"` là bảo Excel: ô này là CHỮ, đừng đụng vào.
 // Vẫn chép kèm text/plain để dán vào Zalo, Notepad vẫn ra chữ thường.
@@ -710,8 +710,8 @@ function thoatHTML(v) {
  */
 function dungHTMLBang(cot, hang, coTieuDe) {
   // CHỈ giữ mso-number-format. Đây là thứ DUY NHẤT không nhìn thấy được mà vẫn phải có:
-  // nó bảo Excel "ô này là CHỮ, đừng tự đoán kiểu". Bỏ nó đi thì "024300009486" thành
-  // số 24300009486 (mất mã tỉnh) và "01/02/1998" thành ngày theo định dạng máy —
+  // nó bảo Excel "ô này là CHỮ, đừng tự đoán kiểu". Bỏ nó đi thì "001000000001" thành
+  // số 1000000001 (mất số 0 đầu) và "01/02/1998" thành ngày theo định dạng máy —
   // đúng cái bẫy số 2 của cả hệ này, mà lại hỏng lặng lẽ.
   var oChu = 'mso-number-format:"\\@";';
   var vien = '', nenTD = '', bangKieu = '', bangThuoc = 'cellspacing="0" cellpadding="0"';
@@ -2111,7 +2111,7 @@ $('tim').addEventListener('input', apDungLoc);
  * Tình trạng chọn xong nằm trong máy tới khi bấm gửi, nên chọn nhầm sửa lại được,
  * và mất mạng giữa chừng cũng không mất công chọn.
  */
-/** "LD-1026-01: lý do" (cách máy chủ ghi) → "• Lục Thị Tươi — lý do"; không thấy tên trong danh sách thì giữ mã. */
+/** "LD-1026-01: lý do" (cách máy chủ ghi) → "• Người A — lý do"; không thấy tên trong danh sách thì giữ mã. */
 function tenTheoMa(dong) {
   var m = String(dong || '').match(/^([^:]+):\s*([\s\S]*)$/);
   if (!m) return '• ' + dong;

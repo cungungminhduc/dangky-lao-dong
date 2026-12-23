@@ -75,7 +75,7 @@
  *
  * Nguyên nhân gốc: `html5-qrcode` là ZXing VIẾT LẠI BẮNG JAVASCRIPT, yếu hơn hẳn bản
  * C++ gốc mà Zalo dùng. Đo thật: cắt sát ô mã rồi đưa cho nó ở 24 cỡ × 5 chế độ khác
- * nhau, thẻ Đặng Thành Luân vẫn 0/120 lượt. Cùng tấm ảnh đó, ZXing bản WASM đọc
+ * nhau, thẻ Người A vẫn 0/120 lượt. Cùng tấm ảnh đó, ZXing bản WASM đọc
  * được. Không phải dò sai chỗ — là đưa đúng chỗ mà bộ giải không đủ khoẻ.
  *
  *   Bản 3.1 (html5-qrcode)  : 1/4 thẻ · 17–25 giây mỗi ca trượt
@@ -348,7 +348,7 @@ function vungTuMoc_(A) {
     them(G.x - co[0] / 2, G.y - co[0] / 2, co[0]);
 
     // Chỉ bắt được MỘT ô định vị thì lấy nó làm tâm là sai: ô định vị nằm ở GÓC mã,
-    // nên mã trải về một trong bốn hướng chéo. Đo trên ảnh thật (Đăng Thành Luân,
+    // nên mã trải về một trong bốn hướng chéo. Đo trên ảnh thật (Người A,
     // 1920×2560, mã rộng 167 điểm ảnh): bắt trúng ô định vị góc dưới-trái mà cắt lấy
     // tâm thì khung lệch hẳn khỏi mã. Nay thử cả bốn hướng, hết 4 lượt mà chắc ăn.
     if (!nhieuMoc && i < 1) {   // chỉ cụm mạnh nhất, thêm nữa thì chậm mà không cứu thêm ca nào
